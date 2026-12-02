@@ -178,6 +178,16 @@ describe("AppShell", () => {
     expect(panel).not.toHaveClass("tablet:overflow-hidden");
   });
 
+  // WCAG 2.4.11: on a phone, Shift+Tab scrolls a stop to the window's top edge, under the sticky top bar. Each item of the
+  // panel keeps the strip's and the bar's height clear (e2e/accessibility.spec.ts in the web).
+  it("AppShell_PhoneFocus_ScrollsEachItemBelowTheTopBar", () => {
+    renderShell();
+
+    expect(screen.getByRole("main").parentElement).toHaveClass(
+      "max-tablet:**:scroll-mt-[calc(var(--strip-height)+52px)]",
+    );
+  });
+
   it("AppShell_Breadcrumb_EndsWithThePage", () => {
     renderShell();
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
