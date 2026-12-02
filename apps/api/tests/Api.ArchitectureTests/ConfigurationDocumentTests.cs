@@ -10,15 +10,20 @@ using Microsoft.Extensions.Options;
 
 namespace Api.ArchitectureTests;
 
-// Smoke findings 8 and 11: docs/configuration.md has a row for every key the application binds. The keys are read from the composed
-// application: every options class of the solution that is bound to a configuration section, and the settable properties under it.
-// The example file lists the same keys, and the Default column holds the code's defaults (section 7, "Configuration").
+// Smoke findings 8 and 11: docs/configuration.md, with the product's docs/product-configuration.md (X10), has a row for every key the
+// application binds. The keys are read from the composed application: every options class of the solution that is bound to a
+// configuration section, and the settable properties under it. The example files list the same keys, and the Default column holds the code's defaults (section 7, "Configuration").
 public sealed partial class ConfigurationDocumentTests
 {
     // The host reads its ASPNETCORE_ variables from the environment, not from a configuration file.
     private const string EnvironmentOnlyPrefix = "ASPNETCORE_";
 
     private const string FromAppSettings = "(`appsettings.json`)";
+
+    // The template's table and example and the product's (X10).
+    private static readonly string[] Documents = ["configuration.md", "product-configuration.md"];
+
+    private static readonly string[] Examples = ["appsettings.Example.json", "appsettings.Product.Example.json"];
 
     [Fact]
     public async Task DocumentConfiguration_EveryKeyBoundInCode_HasARow()
@@ -82,7 +87,7 @@ public sealed partial class ConfigurationDocumentTests
     private static string KeyOf(string variable) => ListIndex().Replace(variable, "").Replace("__", ":", StringComparison.Ordinal);
 
     private static IEnumerable<(string Key, string Required)> DocumentedRows() =>
-        File.ReadLines(Path.Combine(Solution.Root, "docs", "configuration.md"))
+        Documents.SelectMany(document => File.ReadLines(Path.Combine(Solution.Root, "docs", document)))
             .Select(line => TableRow().Match(line))
             .Where(match => match.Success)
             .Select(match => (match.Groups["key"].Value, match.Groups["required"].Value.Trim()));
@@ -92,7 +97,7 @@ public sealed partial class ConfigurationDocumentTests
 
     // The key of each table row and its Default cell.
     private static Dictionary<string, string> DocumentedDefaults() =>
-        File.ReadLines(Path.Combine(Solution.Root, "docs", "configuration.md"))
+        Documents.SelectMany(document => File.ReadLines(Path.Combine(Solution.Root, "docs", document)))
             .Select(line => TableRow().Match(line))
             .Where(match => match.Success)
             .ToDictionary(match => match.Groups["key"].Value, match => match.Groups["default"].Value.Trim());
@@ -107,10 +112,12 @@ public sealed partial class ConfigurationDocumentTests
     private static string AsDocumentedKey(string key, IEnumerable<string> documented) =>
         documented.Where(IsPattern).FirstOrDefault(pattern => Regex.IsMatch(key, $"^{Placeholder().Replace(Regex.Escape(pattern), "[^:]+")}$")) ?? key;
 
-    // The keys of appsettings.Example.json: a list is one key, with no index.
-    private static IEnumerable<string> ExampleKeys()
+    // The keys of the example files: a list is one key, with no index.
+    private static IEnumerable<string> ExampleKeys() => Examples.SelectMany(KeysOfExample);
+
+    private static List<string> KeysOfExample(string file)
     {
-        using var example = JsonDocument.Parse(File.ReadAllText(Path.Combine(Solution.Root, "appsettings.Example.json")));
+        using var example = JsonDocument.Parse(File.ReadAllText(Path.Combine(Solution.Root, file)));
         return [.. KeysOf(example.RootElement, prefix: null)];
     }
 
