@@ -1,4 +1,8 @@
-import type { BrowserOptions, NodeOptions } from "@sentry/nextjs";
+import {
+  type BrowserOptions,
+  httpIntegration,
+  type NodeOptions,
+} from "@sentry/nextjs";
 import { scrubBreadcrumb, scrubEvent } from "./privacy";
 
 /** Where the events go: the DSN and the environment that the server reads at run time (F55). */
@@ -86,5 +90,11 @@ export const serverOptions = (tracking: ErrorTracking): NodeOptions => ({
   ...common(tracking),
   // The app's own tracer provider owns the spans (F67): the SDK registers none, so it neither takes Next.js's spans nor competes.
   enableOpenTelemetrySetup: false,
-  integrations: only(serverIntegrations),
+  // `Http` counts each incoming request as a session once the SDK knows a release; this one keeps its breadcrumbs without sessions.
+  integrations: (defaults) =>
+    only(serverIntegrations)(defaults).map((integration) =>
+      integration.name === "Http"
+        ? httpIntegration({ sessions: false })
+        : integration,
+    ),
 });
