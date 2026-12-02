@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Plans and applies the Better Stack settings in .betterstack/config.json (.betterstack/README.md).
-# The Errors applications serve every environment. The uptime monitors and heartbeats belong to one
-# environment: the script names each one "<environment> <name>" and compares only those with that
-# prefix. It calls Better Stack's API with curl and two team-based tokens. It never prints a token,
-# never prints an Errors application's attributes other than its name and platform, because the
-# API's answer holds the application's ingesting token, and drops a heartbeat's URL as soon as it
-# reads it, because the URL holds the heartbeat's token.
+# The Errors applications serve every environment. The Telemetry sources, the uptime monitors and
+# the heartbeats belong to one environment: the script names each one "<environment> <name>" and
+# compares only those with that prefix. It calls Better Stack's API with curl and two team-based
+# tokens. It never prints a token, never prints an Errors application's or a Telemetry source's
+# attributes other than its name, platform and region, because the API's answer holds its
+# ingesting token, and drops a heartbeat's URL as soon as it reads it, because the URL holds the
+# heartbeat's token.
 #
 # Inputs: plan or apply, and an environment (staging or production); BETTERSTACK_UPTIME_TOKEN,
 # BETTERSTACK_TELEMETRY_TOKEN, and each URL variable that config.json names (API_URL, WEB_URL,
@@ -20,13 +21,14 @@ Usage: scripts/betterstack/config.sh plan staging|production
 
   plan   Change nothing. Print the difference between .betterstack/config.json
          and the live Better Stack team: the Errors applications, and the
-         uptime monitors and heartbeats of the environment.
+         Telemetry sources, uptime monitors and heartbeats of the environment.
   apply  Print the same difference, ask, then apply it.
 
 Requires: curl and jq, and these variables:
   BETTERSTACK_UPTIME_TOKEN     the team's "Incidents API" token, for the
                                monitors and the heartbeats
-  BETTERSTACK_TELEMETRY_TOKEN  the team's "Telemetry API" token
+  BETTERSTACK_TELEMETRY_TOKEN  the team's "Telemetry API" token, for the
+                               Errors applications and the Telemetry sources
   API_URL, WEB_URL, PLATFORM_URL
                                the public URLs of the environment, the
                                GitHub environment variables of deploy.yml
@@ -51,6 +53,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 file="$root/.betterstack/config.json"
 uptime_api="https://incidents.betterstack.com/api/v2"
 errors_api="https://errors.betterstack.com/api/v2"
+telemetry_api="https://telemetry.betterstack.com/api/v4"
 
 while IFS= read -r var; do
   if [[ -z "${!var:-}" ]]; then
@@ -104,6 +107,9 @@ list() {
 # The live Errors applications, by name and platform only.
 live_applications="$(list "$errors_api/applications?per_page=250" "$work/errors.header" \
   | jq -c 'map({id, name: .attributes.name, platform: .attributes.platform})')"
+# The live Telemetry sources, by name, platform and region only: the answer holds each source's token.
+live_sources="$(list "$telemetry_api/sources?per_page=250" "$work/errors.header" \
+  | jq -c 'map({id, name: .attributes.name, platform: .attributes.platform, data_region: .attributes.data_region})')"
 live_monitors="$(list "$uptime_api/monitors?per_page=250" "$work/uptime.header")"
 # The live heartbeats, without their URL: the URL holds the heartbeat's token.
 live_heartbeats="$(list "$uptime_api/heartbeats?per_page=250" "$work/uptime.header" \
@@ -124,6 +130,10 @@ while IFS= read -r monitor; do
       + {pronounceable_name: $name, url: $url}]' <<<"$desired_monitors")"
 done < <(jq -c '.uptime.monitors[]' "$file")
 
+# The Telemetry sources of the file, each with its name.
+desired_sources="$(jq -c --arg environment "$environment" \
+  '.telemetry.sources | map(. + {name: "\($environment) \(.name)"})' "$file")"
+
 # The heartbeats of the file, each with its name and the shared defaults.
 desired_heartbeats="$(jq -c --arg environment "$environment" \
   '.uptime.heartbeat_defaults as $defaults
@@ -133,6 +143,8 @@ desired_heartbeats="$(jq -c --arg environment "$environment" \
 actions="$(jq -c -n \
   --argjson want_apps "$(jq -c '.errors.applications' "$file")" \
   --argjson live_apps "$live_applications" \
+  --argjson want_sources "$desired_sources" \
+  --argjson live_sources "$live_sources" \
   --argjson want_monitors "$desired_monitors" \
   --argjson live_monitors "$live_monitors" \
   --argjson want_heartbeats "$desired_heartbeats" \
@@ -146,6 +158,17 @@ actions="$(jq -c -n \
        else empty end ]
    + [ $live_apps[] | select(.name as $n | $want_apps | map(.name) | index($n) | not)
        | {kind: "application", op: "unmanaged", name} ]
+   + [ $want_sources[] as $w
+       | ($live_sources | map(select(.name == $w.name)) | first) as $l
+       | if $l == null then {kind: "source", op: "create", name: $w.name, body: $w}
+         elif [$l.platform, $l.data_region] != [$w.platform, $w.data_region] then
+           {kind: "source", op: "fixed", name: $w.name,
+            from: "\($l.platform) in \($l.data_region)", to: "\($w.platform) in \($w.data_region)"}
+         else empty end ]
+   + [ $live_sources[]
+       | select(.name | startswith($prefix))
+       | select(.name as $n | $want_sources | map(.name) | index($n) | not)
+       | {kind: "source", op: "unmanaged", name} ]
    + [ $want_monitors[] as $w
        | ($live_monitors | map(select(.attributes.pronounceable_name == $w.pronounceable_name)) | first) as $l
        | if $l == null then {kind: "monitor", op: "create", name: $w.pronounceable_name, body: $w}
@@ -183,12 +206,18 @@ fi
 jq -r '.[] |
   if .op == "create" and .kind == "application" then
     "+ create Errors application \"\(.name)\": platform \(.body.platform)"
+  elif .op == "create" and .kind == "source" then
+    "+ create Telemetry source \"\(.name)\": platform \(.body.platform), region \(.body.data_region)"
   elif .op == "create" then
     "+ create \(.kind) \"\(.name)\": " + (.body | del(.pronounceable_name, .name) | to_entries | map("\(.key) \(.value | tojson)") | join(", "))
   elif .op == "update" then
     "~ update \(.kind) \"\(.name)\": " + (.changes | map("\(.key) \(.from | tojson) -> \(.to | tojson)") | join(", "))
   elif .op == "delete" then
     "- delete \(.kind) \"\(.name)\": not in .betterstack/config.json"
+  elif .op == "fixed" and .kind == "source" then
+    "! Telemetry source \"\(.name)\" is \(.from), the file says \(.to). The API cannot change either: not applied. Change it by hand (docs/deployment.md, section 16)."
+  elif .op == "unmanaged" and .kind == "source" then
+    "! Telemetry source \"\(.name)\" is not in .betterstack/config.json. Left as is: deleting it deletes its data."
   elif .op == "fixed" then
     "! Errors application \"\(.name)\" has platform \(.from), the file says \(.to). The API cannot change it: not applied. Change it by hand (docs/deployment.md, section 16)."
   else
@@ -211,6 +240,8 @@ while IFS= read -r action; do
   body="$(jq -c '.body // empty' <<<"$action")"
   case "$kind $op" in
     "application create") call POST "$errors_api/applications" "$work/errors.header" "$body" >/dev/null ;;
+    # The answer holds the source's token, so it goes nowhere.
+    "source create") call POST "$telemetry_api/sources" "$work/errors.header" "$body" >/dev/null ;;
     "monitor create") call POST "$uptime_api/monitors" "$work/uptime.header" "$body" >/dev/null ;;
     "monitor update") call PATCH "$uptime_api/monitors/$id" "$work/uptime.header" "$body" >/dev/null ;;
     "monitor delete") call DELETE "$uptime_api/monitors/$id" "$work/uptime.header" >/dev/null ;;
