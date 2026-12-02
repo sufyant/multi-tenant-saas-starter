@@ -855,7 +855,7 @@ The work comes in this order. A thread that finishes an item updates this sectio
 3. Step 39 is done (#289 to #295), in the parts of section 7. Step 38 is done (#283 to #288). Support access's shape is decided (`docs/decisions.md`, section 2, 2026-11-14); it is settled before a product writes the terms' text.
 4. Small findings that no pull request fixes yet:
    - The Figma follow-ups of `docs/design/followups.md`.
-5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Step 42 runs in the parts of section 10: 42a-backend, then 42b-frontend and 42c-alerts. Then steps 43 to 47, in the order of section 1.
+5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 runs in the parts of section 10: 42a-backend, then 42b-frontend and 42c-alerts. Then steps 43 to 47, in the order of section 1.
 6. Wolverine 6.63 or later, when Dependabot brings it (`docs/decisions.md`, section 2).
 
 Which threads may run at the same time:
