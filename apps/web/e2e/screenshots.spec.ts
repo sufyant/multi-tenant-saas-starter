@@ -65,6 +65,7 @@ import {
   ufukTeam,
   usage,
 } from "./api";
+import { expectAccessible } from "./axe";
 import { mockIdentity } from "./identity";
 import { e2eUserEmail } from "./sign-in";
 
@@ -72,6 +73,8 @@ import { e2eUserEmail } from "./sign-in";
 const bellTabs = (page: Page) =>
   page.getByRole("tablist", { name: "Which notifications" });
 
+// Each shot is a page test too: axe checks it for WCAG 2.2 AA before the shot (F37), so every state of every frame is
+// checked, in each language, theme and size that a shot shows.
 // Screenshots for a pull request. They run only with E2E_SCREENSHOTS=1 and write to apps/web/test-results/screenshots,
 // which Git ignores and Playwright empties at the start of each run. Attach them to the pull request; never commit them.
 test.skip(
@@ -110,6 +113,8 @@ test("Screenshot_DevComponents_EnglishLightDesktop", async ({ page }) => {
   await page.goto("/dev/components");
   await page.getByRole("region", { name: "AppShell" }).waitFor();
 
+  await expectAccessible(page);
+
   await page.screenshot({
     path: `${folder}/dev-components-en-light-desktop.png`,
     fullPage: true,
@@ -126,6 +131,8 @@ test("Screenshot_DevComponents_ArabicDarkPhone", async ({ page }) => {
   await page.getByRole("button", { name: "ar", exact: true }).click();
   await page.getByRole("button", { name: "dark", exact: true }).click();
   await page.getByRole("region", { name: "AppShell" }).waitFor();
+
+  await expectAccessible(page);
 
   await page.screenshot({
     path: `${folder}/dev-components-ar-dark-phone.png`,
@@ -144,6 +151,8 @@ test("Screenshot_Profile_TurkishLightTablet", async ({ page }) => {
     .getByRole("main")
     .getByRole("heading", { level: 1, name: "Profil" })
     .waitFor();
+
+  await expectAccessible(page);
 
   await page.screenshot({ path: `${folder}/profile-tr-light-tablet.png` });
 });
@@ -340,6 +349,8 @@ for (const shot of shots) {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await shot.open?.(page);
 
+    await expectAccessible(page);
+
     await page.screenshot({
       path: `${folder}/${shot.file}.png`,
       fullPage: true,
@@ -415,6 +426,8 @@ for (const shot of pages) {
     await page.getByRole("main").getByRole("heading").first().waitFor();
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 
+    await expectAccessible(page);
+
     await page.screenshot({
       path: `${folder}/${shot.file}.png`,
       fullPage: true,
@@ -456,6 +469,8 @@ for (const { language, scheme, size } of reviewVariants)
       await page.goto(path);
       await page.getByRole("main").getByRole("heading").first().waitFor();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+
+      await expectAccessible(page);
 
       await page.screenshot({
         path: `${folder}/${name}-${language}-${scheme}-${size}.png`,
@@ -552,6 +567,8 @@ for (const { language, scheme, size } of reviewVariants)
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       await shot.open?.(page);
 
+      await expectAccessible(page);
+
       await page.screenshot({
         path: `${folder}/${shot.name}-${language}-${scheme}-${size}.png`,
         fullPage: true,
@@ -570,6 +587,8 @@ test("Screenshot_Notifications_EnglishLightDesktop", async ({ page }) => {
   await page.getByRole("button", { name: "Notifications, 1 unread" }).click();
   await page.getByRole("link", { name: /Your role/ }).waitFor();
 
+  await expectAccessible(page);
+
   await page.screenshot({
     path: `${folder}/notifications-en-light-desktop.png`,
   });
@@ -585,6 +604,8 @@ test("Screenshot_Notifications_ArabicDarkPhone", async ({ page }) => {
   await page.goto(`/${northwind.slug}`);
   await page.getByRole("button", { name: /الإشعارات/ }).click();
   await page.getByRole("dialog").waitFor();
+
+  await expectAccessible(page);
 
   await page.screenshot({ path: `${folder}/notifications-ar-dark-phone.png` });
 });
@@ -3233,6 +3254,8 @@ for (const shot of shellShots.map(withDefaults))
       });
     }
 
+    await expectAccessible(page);
+
     await page.screenshot({
       path: `${folder}/shell-${shot.file}.png`,
       fullPage: shot.fullPage,
@@ -3638,6 +3661,8 @@ for (const shot of entryShots.map(entryDefaults))
       Promise.all(document.getAnimations().map((each) => each.finished)),
     );
 
+    await expectAccessible(page);
+
     await page.screenshot({ path: `${folder}/entry-${shot.file}.png` });
   });
 
@@ -3937,6 +3962,8 @@ test.describe("signed out", () => {
             .map((each) => each.finished),
         ),
       );
+
+      await expectAccessible(page);
 
       await page.screenshot({ path: `${folder}/sign-in-${shot.file}.png` });
     });

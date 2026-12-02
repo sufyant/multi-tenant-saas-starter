@@ -41,6 +41,7 @@ import {
   tenantsPage,
   users,
 } from "./api";
+import { expectAccessible } from "./axe";
 import { createUser, deleteUser } from "./clerk-users";
 import {
   emailsOff,
@@ -80,6 +81,8 @@ import { enrolledUser, signInWithEmailCode, totpCode } from "./two-step";
 const bellTabs = (page: Page) =>
   page.getByRole("tablist", { name: "Which notifications" });
 
+// Each shot is a page test too: axe checks it for WCAG 2.2 AA before the shot (F37), so every state of every frame is
+// checked, in each language, theme and size that a shot shows.
 // Screenshots for a pull request. They run only with E2E_SCREENSHOTS=1 and write to apps/platform/test-results/screenshots,
 // which Git ignores and Playwright empties at the start of each run. Attach them to the pull request; never commit them.
 test.skip(
@@ -141,6 +144,8 @@ for (const { language, scheme, size } of variants)
       await page.getByRole("main").getByRole("heading").first().waitFor();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 
+      await expectAccessible(page);
+
       await page.screenshot({
         path: `${folder}/${name}-${language}-${scheme}-${size}.png`,
         fullPage: true,
@@ -180,6 +185,8 @@ for (const { language, scheme, size, name } of menus)
     await page.getByRole("button", { name, exact: true }).click();
     await page.getByRole("menu").waitFor();
 
+    await expectAccessible(page);
+
     await page.screenshot({
       path: `${folder}/user-menu-${language}-${scheme}-${size}.png`,
     });
@@ -196,6 +203,8 @@ test("Screenshot_Notifications_EnglishLightDesktop", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Notifications, 1 unread" }).click();
   await page.getByRole("link", { name: /was suspended/ }).waitFor();
+
+  await expectAccessible(page);
 
   await page.screenshot({
     path: `${folder}/notifications-en-light-desktop.png`,
@@ -3111,6 +3120,8 @@ for (const shot of shellShots.map(withDefaults))
       ),
     );
 
+    await expectAccessible(page);
+
     await page.screenshot({
       path: `${folder}/shell-${shot.file}.png`,
       fullPage: shot.fullPage,
@@ -3280,6 +3291,8 @@ test.describe("signed out", () => {
       await shot.open?.(page);
       await still(page);
 
+      await expectAccessible(page);
+
       await page.screenshot({ path: `${folder}/entry-${shot.file}.png` });
     });
 
@@ -3301,6 +3314,7 @@ test.describe("signed out", () => {
         .waitFor({ timeout: 30_000 });
       const key = page.getByText(/^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/);
       await still(page);
+      await expectAccessible(page);
       await page.screenshot({
         path: `${folder}/entry-1.03-set-up-the-authenticator-en-light-desktop.png`,
       });
@@ -3317,6 +3331,7 @@ test.describe("signed out", () => {
         page.getByRole("list", { name: "Backup codes" }).getByRole("listitem"),
       ).toHaveCount(10);
       await still(page);
+      await expectAccessible(page);
       await page.screenshot({
         path: `${folder}/entry-1.04-save-backup-codes-en-light-desktop.png`,
       });
@@ -3359,6 +3374,8 @@ test("Screenshot_Entry_1.08-not-a-system-admin-en-light-desktop", async ({
   // The address comes from Clerk's user, which loads after the page.
   await page.locator("bdi").filter({ hasText: "@" }).waitFor();
   await still(page);
+
+  await expectAccessible(page);
 
   await page.screenshot({
     path: `${folder}/entry-1.08-not-a-system-admin-en-light-desktop.png`,
