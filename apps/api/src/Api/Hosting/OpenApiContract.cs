@@ -522,8 +522,12 @@ internal static partial class OpenApiContract
                 schema.Enum = [.. values.Select(value => (JsonNode)JsonValue.Create(value))];
             }
         }
-        else if (Nullable.GetUnderlyingType(type) is { IsEnum: true } underlying && schema is { Type: null, Enum: null, OneOf: null })
+        else if (Nullable.GetUnderlyingType(type) is { IsEnum: true } underlying && schema.OneOf is null)
         {
+            // The default converter's nullable enum comes with the values and null listed in place, which would have no member names
+            // (NameEnumMembers); it refers to the enum's schema too.
+            schema.Type = null;
+            schema.Enum = null;
             schema.OneOf =
             [
                 new OpenApiSchema { Type = JsonSchemaType.Null },
