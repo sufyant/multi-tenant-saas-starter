@@ -17,7 +17,7 @@ This document is the plan of the template's steps. Linear no longer tracks them.
 | 39 | Feature flags | done |
 | 40 | Billing | done |
 | 41 | Extension points | done |
-| 42 | Observability | in progress |
+| 42 | Observability | done |
 | 43 | Accessibility and end-to-end tests | todo |
 | 44 | Marketing site | todo |
 | 45 | Mobile app | todo |
@@ -771,7 +771,7 @@ Parts:
 
 ## 10. Step 42: Observability
 
-Status: in progress.
+Status: done.
 
 - Metrics, traces and logs go to a backend.
 - Alerts.
@@ -790,6 +790,8 @@ Parts:
 - As built: Better Stack's Telemetry API manages a source (`/api/v4/sources`), so the source `<environment> api` is in `.betterstack/config.json`, with the platform `open_telemetry` and the region `europe`; the script never prints its token and never deletes a source. The API sends OTLP over HTTP with protobuf, which Better Stack takes; the SDK's default is gRPC. `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (sealed) are shared variables; the protocol and the sampler are literal values of `.railway/railway.ts`: `parentbased_traceidratio` with the ratio `1.0`, so a caller's decision holds and every trace that starts in the API is kept. `PersonalDataFilter` now runs on each log and each span before the exporter, and on an exception's event when it is recorded, since an event cannot change after (`apps/api/docs/ARCHITECTURE.md`, section 7, "Telemetry"). `TelemetryExportTests` checks it with an OTLP collector of no real backend. No test checks the sampler: in a full test run, another host's listener records a span that the sampler drops. Technical; decided in the thread on 2026-12-02.
 
 42b-frontend: the traces of the web app and the platform app (their server side), linked to the API's spans by `traceparent`, to the same backend. The frontend's open item "Tracing" (`docs/frontend/ARCHITECTURE.md`, F55) closes.
+
+- As built: each app registers its own tracer provider in `src/tracing/` (F67), and error tracking registers none (`enableOpenTelemetrySetup: false`, F55), so the two never compete and the error tracker still gets errors only. Sentry's other way, its own provider with an added span processor, needs a sample rate, and then the SDK sends transactions to the Errors application. The BFF writes `traceparent` into its call to the API through the registered propagator. A span processor scrubs each text value with the filter of error tracking. The apps take the API's two shared variables, so the one Telemetry source of an environment, renamed `services`, holds the three services' data. The sampler is fixed in code (`ParentBased` with `AlwaysOn`), since the SDK of version 3 reads no sampler variable. `error-tracking/server.test.ts` checks that a span reaches a fake OTLP collector, scrubbed, and that the fake DSN of error tracking receives nothing. Technical; decided in the thread on 2026-12-02.
 
 42c-alerts: the three alerts of the decided points, as code where Better Stack's API manages them, and as manual steps of `docs/deployment.md`, section 16, where it does not.
 
@@ -858,7 +860,7 @@ The work comes in this order. A thread that finishes an item updates this sectio
 3. Step 39 is done (#289 to #295), in the parts of section 7. Step 38 is done (#283 to #288). Support access's shape is decided (`docs/decisions.md`, section 2, 2026-11-14); it is settled before a product writes the terms' text.
 4. Small findings that no pull request fixes yet:
    - The Figma follow-ups of `docs/design/followups.md`.
-5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 runs in the parts of section 10: 42a-backend, then 42b-frontend and 42c-alerts. Then steps 43 to 47, in the order of section 1.
+5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 is done, in the parts of section 10: 42a-backend (#359), 42c-alerts (#360) and 42b-frontend. Then steps 43 to 47, in the order of section 1.
 6. Wolverine 6.63 or later, when Dependabot brings it (`docs/decisions.md`, section 2).
 
 Which threads may run at the same time:

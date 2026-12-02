@@ -28,6 +28,8 @@ pnpm --filter @repo/platform build
 | `next-themes` | Light, dark and system (F24) | MIT |
 | `@fontsource-variable/instrument-sans`, `@fontsource-variable/jetbrains-mono`, `@fontsource-variable/noto-sans-arabic` | The design's fonts. `next/font/local` loads their variable files, and the app serves them from its own origin (F19) | OFL-1.1 |
 | `@sentry/nextjs` | Error tracking: the errors of the browser and the server go to Better Stack, and the build uploads the source maps (F55). It brings `sentry`, the uploader, which runs in the build only | MIT; `sentry` is FSL-1.1-Apache-2.0, allowed by name in `.github/dependency-review-config.yml` (F38) |
+| `@opentelemetry/api`, `@opentelemetry/sdk-trace`, `@opentelemetry/context-async-hooks`, `@opentelemetry/core`, `@opentelemetry/resources` | The server's traces: the tracer provider, the context manager and the W3C Trace Context propagator that `src/tracing/` registers (F67) | Apache-2.0 |
+| `@opentelemetry/exporter-trace-otlp-proto` | Sends the server's spans over OTLP, HTTP and protobuf (F67) | Apache-2.0 |
 | `zod` | `src/env.ts` and the Zod error map (F7, F12) | MIT |
 | `vitest`, `jsdom`, `@vitejs/plugin-react`, `vite-tsconfig-paths` | The unit tests (development only) | MIT |
 | `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `@testing-library/jest-dom` | The component tests (development only) | MIT |
