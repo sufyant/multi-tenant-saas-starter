@@ -817,6 +817,7 @@ Parts:
 43a-review: the WCAG 2.2 AA review. axe on each screen and state that no page test scans yet: in the web app, sign-up, create an organisation, the deleted account, Billing, the plans, Usage and the SSO callback; in the platform app, a system admin's page and the SSO callback. Keyboard tests: the order of Tab through the shell, and a dialog that keeps the focus and gives it back when it closes. Focus not obscured (2.4.11) under the sticky top bar. Reflow at 320 CSS pixels (1.4.10) and text spacing (1.4.12). The review document with the result of each criterion.
 
 - As built, part 1: each screenshot of `screenshots.spec.ts` runs axe after the shot (F37). So every state that a shot shows is checked, the screens above included, in its language, theme and size.
+- As built, part 2: `accessibility.spec.ts` in each app (F37). Tab walks the main menu from top to bottom and then the main, each once. A dialog keeps the focus for 20 presses of Tab and gives it back to its button. On a short phone, Tab and Shift+Tab never leave the focus hidden under the sticky top bar: the shell's scroll margin fixed it. The lists reflow at 320 CSS pixels and keep their texts with the spacing of 1.4.12.
 
 43b-journeys: the critical journeys that no page test walks, with the mocked API of `e2e/api.ts`: sign-up, create an organisation, the plan, checkout and trial, the data export, the account deletion, and the platform's reopen.
 
