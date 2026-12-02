@@ -186,7 +186,8 @@ test("Checkout_FreeToTeam_PaysOnStripeAndComesBackOnTeam", async ({ page }) => {
   await mockCheckout(page, sent);
   await page.goto(`/${northwind.slug}/settings/billing`);
 
-  await page.getByRole("link", { name: "Change plan" }).first().click();
+  // The Button that renders a link keeps the role of a button (Base UI, `nativeButton={false}`).
+  await page.getByRole("button", { name: "Change plan" }).click();
   await expectAccessible(page);
   await page
     .getByRole("button", { name: `Upgrade to ${teamPlan.name}` })
