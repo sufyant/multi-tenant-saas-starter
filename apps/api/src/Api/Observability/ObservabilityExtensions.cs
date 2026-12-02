@@ -51,7 +51,12 @@ internal static class ObservabilityExtensions
                 throw new InvalidOperationException($"{OtlpEndpoint} must be the absolute URL of the OTLP collector.");
             }
 
-            telemetry.UseOtlpExporter();
+            // The filters run before the exporter's processors, which UseOtlpExporter adds after them, and only where data leaves the
+            // process: a test's own processor still reads the logs as they were written.
+            telemetry
+                .WithTracing(tracing => tracing.AddProcessor(new PersonalDataSpanProcessor()))
+                .WithLogging(logging => logging.AddProcessor(new PersonalDataLogProcessor()))
+                .UseOtlpExporter();
         }
 
         // After the providers are cleared: the error tracker is a logging provider that Serilog forwards to.
