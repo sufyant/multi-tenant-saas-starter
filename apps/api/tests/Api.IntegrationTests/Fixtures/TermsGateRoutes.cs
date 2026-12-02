@@ -1,8 +1,10 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Api.Routing;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel;
@@ -74,6 +76,15 @@ internal static partial class TermsGateRoutes
     public static string Describe(RouteEndpoint endpoint) =>
         $"{endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Single()} {endpoint.RoutePattern.RawText}";
 
+    // An empty body of a type that the endpoint accepts: routing answers 415 before the gate to a body of another type.
+    internal static HttpContent BodyFor(RouteEndpoint endpoint)
+    {
+        var accepted = endpoint.Metadata.GetMetadata<IAcceptsMetadata>()?.ContentTypes ?? [];
+        return accepted.Count == 0 || accepted.Any(type => type.Contains("json", StringComparison.Ordinal)) ? JsonContent.Create(new { })
+            : accepted[0] == "multipart/form-data" ? new MultipartFormDataContent()
+            : new StringContent(string.Empty, new MediaTypeHeaderValue(accepted[0]));
+    }
+
     // The headers are enough: the live stream never ends its body.
     private static async Task<string?> CodeOfAsync(HttpClient client, RouteEndpoint endpoint, Guid tenantId)
     {
@@ -84,7 +95,7 @@ internal static partial class TermsGateRoutes
         using var request = new HttpRequestMessage(new HttpMethod(method), path);
         if (method is "POST" or "PATCH" or "PUT")
         {
-            request.Content = JsonContent.Create(new { });
+            request.Content = BodyFor(endpoint);
         }
 
         using var answer = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
