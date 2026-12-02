@@ -418,7 +418,9 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
       options: --ipc=host
-    timeout-minutes: 25
+    # On 2026-12-02 the job took 17 minutes, of which the screenshots took 9.4. Step 43a runs axe before each of the about 620
+    # shots, which adds about 1 second each on 2 workers. 35 minutes keeps a margin.
+    timeout-minutes: 35
     # In a container, a run step without a shell runs with sh, which has no [[ (GitHub Docs, "Workflow syntax", defaults.run.shell).
     # The secrets check uses [[, so the job sets bash, as the steps had on the runner.
     defaults:
