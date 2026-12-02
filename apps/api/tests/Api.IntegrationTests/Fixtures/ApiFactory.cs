@@ -1,3 +1,4 @@
+using System.Globalization;
 using Billing.Application.Provider;
 using ControlPlane.Application.Identity;
 using JasperFx.CodeGeneration;
@@ -56,7 +57,8 @@ internal sealed class ApiFactory(
     public static readonly IReadOnlyDictionary<string, string?> RateLimiterOn = new Dictionary<string, string?> { ["Host:RateLimiting:Enabled"] = "true" };
 
     // How long a test waits for the messages it caused. Wolverine's default of 5 s is shorter than a retry policy's pauses under load.
-    public static readonly TimeSpan TrackingTimeout = TimeSpan.FromSeconds(30);
+    // A runner with fewer cores sets more seconds in API_TESTS_TRACKING_TIMEOUT_SECONDS (X11).
+    public static readonly TimeSpan TrackingTimeout = TrackingTimeoutOf(Environment.GetEnvironmentVariable("API_TESTS_TRACKING_TIMEOUT_SECONDS"));
 
     private bool _onKestrel;
 
@@ -144,6 +146,13 @@ internal sealed class ApiFactory(
         await base.DisposeAsync();
         Database.ClearStartCheckPool(_databaseConnectionString);
     }
+
+    // The seconds of the variable, or 30 without it. Any other value stops the tests, so a mistyped value never passes unseen.
+    internal static TimeSpan TrackingTimeoutOf(string? seconds) => string.IsNullOrEmpty(seconds)
+        ? TimeSpan.FromSeconds(30)
+        : TimeSpan.FromSeconds(int.TryParse(seconds, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0
+            ? value
+            : throw new InvalidOperationException($"API_TESTS_TRACKING_TIMEOUT_SECONDS is a whole number of seconds over 0, not '{seconds}'."));
 
     // The factory never asks for a Kestrel port of its own, so the base's port setting has nothing to do.
     protected override IHost CreateHost(IHostBuilder builder)
