@@ -58,7 +58,7 @@ After a change to a list of the API, run `pnpm generate` and commit what it writ
 | A tenant table | The module's migration. Add one row for the table to `apps/api/tests/Api.IntegrationTests/Fixtures/ProductTenantTables.cs`, so the isolation tests check it | `ProductTenantTables.cs` | X8; R9 |
 | A package of a module's Infrastructure project, a message whose handler calls an external service, or a 201 with `Location` | `apps/api/tests/Api.ArchitectureTests/Fixtures/ProductArchitectureRows.cs`: one row for each, so the architecture tests accept it | none | X9 |
 | A package | Its version in `apps/api/ProductPackages.props`, and the license row of it and of each package it brings in `apps/api/docs/product-licenses.md` | none | X10; fixed rule 4 |
-| A setting | Its row in `apps/api/docs/product-configuration.md`, and the key in `apps/api/appsettings.Product.Example.json`. A required key also goes into `.railway/railway.ts` | none | X10 |
+| A setting | Its row in `apps/api/docs/product-configuration.md`, and the key in `apps/api/appsettings.Product.Example.json`. A required key also goes into `.railway/railway.ts` and `scripts/ci/run-api-image.sh` | none | X10 |
 | Permissions | `ControlPlane.Domain/ProductPermissions.cs`: the constants, the `Tenant` and `Platform` sets, and the sets of the Admin and the Member | `ProductPermissions.cs` | X1; X2 |
 | Features and limits | `ControlPlane.Domain/Plans/ProductFeatureKeys.cs` and `ProductLimitKeys.cs`. A module checks its own limit with `IEntitlementDirectory.ReadLimitAsync` | the same two files; `GetProjectLimitHandler.cs` | X1; X3 |
 | Usage meters | `ControlPlane.Domain/Plans/ProductMeters.cs` | `ProductMeters.cs` | X5 |
@@ -142,6 +142,7 @@ A merge does not conflict in the product's lists or in the product's folders. On
 | `packages/brand/brand.json` | The product sets its identity; the template rarely adds a field | Keep the product's values and add the template's new field |
 | `.railway/`, `.clerk/`, `.stripe/`, `.betterstack/`, `.cloudflare/` | The product sets its own services; the template adds settings | Keep the product's values and add the template's new settings |
 | `apps/api/Api.slnx` | The product adds its module's projects; the template adds its own | Keep the projects of both sides |
+| `scripts/ci/run-api-image.sh` | The product adds the fake value of each required key of its own (X10); the template adds its own | Keep the keys of both sides |
 | Generated files, such as `apps/api/openapi/v1.json` | Both repositories generate them | Take either side, then run `pnpm generate` and commit what it writes |
 
 Any other conflict means that the product changed a file of the template. Move that change into a product file, or into the template (section 4).

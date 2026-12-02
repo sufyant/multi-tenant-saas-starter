@@ -68,7 +68,7 @@ The Notifications module stores no data and has no schema of its own.
 
 ## 5. Configure
 
-Configuration comes from environment variables (section 7). `apps/api/docs/configuration.md` lists every key: whether it is required, its default and what Development relaxes. A key becomes a variable with `__` in place of `:`, and an array item gets its index (`Host__Authentication__AuthorizedParties__0`). A local run sets the required keys and the ports:
+Configuration comes from environment variables (section 7). `apps/api/docs/configuration.md` lists every key of the template, and `product-configuration.md` every key of a product (X10): whether it is required, its default and what Development relaxes. A key becomes a variable with `__` in place of `:`, and an array item gets its index (`Host__Authentication__AuthorizedParties__0`). A local run sets the required keys and the ports:
 
 ```sh
 ASPNETCORE_ENVIRONMENT=Development

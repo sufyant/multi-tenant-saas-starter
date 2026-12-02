@@ -40,7 +40,7 @@ import platform from "./platform.json" with { type: "json" };
 import valkey from "./valkey.json" with { type: "json" };
 import web from "./web.json" with { type: "json" };
 
-// Every key that apps/api/docs/configuration.md marks as required outside Development, except
+// Every key that apps/api/docs/configuration.md or product-configuration.md (X10) marks as required outside Development, except
 // Host:Role (set per service below) and ConnectionStrings:Migrations (CI only, R3).
 // Host:Authentication:AuthorizedParties has two items:
 // 0 is the web app's origin and 1 the platform app's, because the platform runs on an origin of its own and the API checks the
@@ -74,7 +74,7 @@ import web from "./web.json" with { type: "json" };
 // billing on. While billing is off the API reads neither, and a missing shared variable gives an empty value.
 //
 // ConfigurationDocumentTests in apps/api checks that this file sets every required key, and only
-// keys that configuration.md documents.
+// keys that the two documents document.
 const sharedVariables = [
   "ConnectionStrings__Database",
   "Host__Authentication__Issuer",
