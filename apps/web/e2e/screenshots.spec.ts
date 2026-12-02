@@ -73,8 +73,8 @@ import { e2eUserEmail } from "./sign-in";
 const bellTabs = (page: Page) =>
   page.getByRole("tablist", { name: "Which notifications" });
 
-// Each shot is a page test too: axe checks it for WCAG 2.2 AA before the shot (F37), so every state of every frame is
-// checked, in each language, theme and size that a shot shows.
+// Each shot is a page test too: axe checks it for WCAG 2.2 AA after the shot (F37). So axe checks each state that a shot
+// shows, in its language, theme and size. It runs after the shot, so its time never makes a toast leave before the shot.
 // Screenshots for a pull request. They run only with E2E_SCREENSHOTS=1 and write to apps/web/test-results/screenshots,
 // which Git ignores and Playwright empties at the start of each run. Attach them to the pull request; never commit them.
 test.skip(
@@ -113,12 +113,12 @@ test("Screenshot_DevComponents_EnglishLightDesktop", async ({ page }) => {
   await page.goto("/dev/components");
   await page.getByRole("region", { name: "AppShell" }).waitFor();
 
-  await expectAccessible(page);
-
   await page.screenshot({
     path: `${folder}/dev-components-en-light-desktop.png`,
     fullPage: true,
   });
+
+  await expectAccessible(page);
 });
 
 test("Screenshot_DevComponents_ArabicDarkPhone", async ({ page }) => {
@@ -132,12 +132,12 @@ test("Screenshot_DevComponents_ArabicDarkPhone", async ({ page }) => {
   await page.getByRole("button", { name: "dark", exact: true }).click();
   await page.getByRole("region", { name: "AppShell" }).waitFor();
 
-  await expectAccessible(page);
-
   await page.screenshot({
     path: `${folder}/dev-components-ar-dark-phone.png`,
     fullPage: true,
   });
+
+  await expectAccessible(page);
 });
 
 test("Screenshot_Profile_TurkishLightTablet", async ({ page }) => {
@@ -152,9 +152,9 @@ test("Screenshot_Profile_TurkishLightTablet", async ({ page }) => {
     .getByRole("heading", { level: 1, name: "Profil" })
     .waitFor();
 
-  await expectAccessible(page);
-
   await page.screenshot({ path: `${folder}/profile-tr-light-tablet.png` });
+
+  await expectAccessible(page);
 });
 
 const members = `/${northwind.slug}/settings/members`;
@@ -349,12 +349,12 @@ for (const shot of shots) {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await shot.open?.(page);
 
-    await expectAccessible(page);
-
     await page.screenshot({
       path: `${folder}/${shot.file}.png`,
       fullPage: true,
     });
+
+    await expectAccessible(page);
   });
 }
 
@@ -426,12 +426,12 @@ for (const shot of pages) {
     await page.getByRole("main").getByRole("heading").first().waitFor();
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 
-    await expectAccessible(page);
-
     await page.screenshot({
       path: `${folder}/${shot.file}.png`,
       fullPage: true,
     });
+
+    await expectAccessible(page);
   });
 }
 
@@ -470,12 +470,12 @@ for (const { language, scheme, size } of reviewVariants)
       await page.getByRole("main").getByRole("heading").first().waitFor();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 
-      await expectAccessible(page);
-
       await page.screenshot({
         path: `${folder}/${name}-${language}-${scheme}-${size}.png`,
         fullPage: true,
       });
+
+      await expectAccessible(page);
     });
 
 // The plan-limit pages of step 32-frontend-2, in the four variants of a review.
@@ -567,12 +567,12 @@ for (const { language, scheme, size } of reviewVariants)
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       await shot.open?.(page);
 
-      await expectAccessible(page);
-
       await page.screenshot({
         path: `${folder}/${shot.name}-${language}-${scheme}-${size}.png`,
         fullPage: true,
       });
+
+      await expectAccessible(page);
     });
 
 // The bell and its list (the Notifications boards): the popover on a desktop and the full screen on a phone in Arabic.
@@ -587,11 +587,11 @@ test("Screenshot_Notifications_EnglishLightDesktop", async ({ page }) => {
   await page.getByRole("button", { name: "Notifications, 1 unread" }).click();
   await page.getByRole("link", { name: /Your role/ }).waitFor();
 
-  await expectAccessible(page);
-
   await page.screenshot({
     path: `${folder}/notifications-en-light-desktop.png`,
   });
+
+  await expectAccessible(page);
 });
 
 test("Screenshot_Notifications_ArabicDarkPhone", async ({ page }) => {
@@ -605,9 +605,9 @@ test("Screenshot_Notifications_ArabicDarkPhone", async ({ page }) => {
   await page.getByRole("button", { name: /الإشعارات/ }).click();
   await page.getByRole("dialog").waitFor();
 
-  await expectAccessible(page);
-
   await page.screenshot({ path: `${folder}/notifications-ar-dark-phone.png` });
+
+  await expectAccessible(page);
 });
 
 // The shell at the sizes of the design's frames (the Shell, Notifications and Home screens), for the comparison in each pull
@@ -3254,12 +3254,12 @@ for (const shot of shellShots.map(withDefaults))
       });
     }
 
-    await expectAccessible(page);
-
     await page.screenshot({
       path: `${folder}/shell-${shot.file}.png`,
       fullPage: shot.fullPage,
     });
+
+    await expectAccessible(page);
   });
 
 // The pages before an organisation opens (the Entry frames 1.13 to 1.19 and 1.40 to 1.51, and 2.13 and 2.14), signed in, at the
@@ -3661,9 +3661,9 @@ for (const shot of entryShots.map(entryDefaults))
       Promise.all(document.getAnimations().map((each) => each.finished)),
     );
 
-    await expectAccessible(page);
-
     await page.screenshot({ path: `${folder}/entry-${shot.file}.png` });
+
+    await expectAccessible(page);
   });
 
 // The sign-in frames of the Entry section (1.01 to 1.08, 1.20 to 1.22, 1.35 to 1.39, 1.52). Each shot runs signed out, through Clerk's
@@ -3963,8 +3963,8 @@ test.describe("signed out", () => {
         ),
       );
 
-      await expectAccessible(page);
-
       await page.screenshot({ path: `${folder}/sign-in-${shot.file}.png` });
+
+      await expectAccessible(page);
     });
 });
