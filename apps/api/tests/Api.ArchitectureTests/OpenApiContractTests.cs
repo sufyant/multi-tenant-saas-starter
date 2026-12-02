@@ -557,7 +557,8 @@ public sealed partial class OpenApiContractTests : IAsyncLifetime
         var located = created.Where(operation => ResponseHeadersOf(operation.Value.GetProperty("responses").GetProperty("201")).Contains("Location"));
         var unexplained = created.Except(located).Where(operation => !DescriptionOf(operation.Value).Contains("Location", StringComparison.Ordinal));
 
-        located.Select(operation => OperationIdOf(operation.Value)).ShouldBe(["CreateTenant", "CreatePlan", "CreateTermsVersion"], ignoreOrder: true);
+        located.Select(operation => OperationIdOf(operation.Value)).ShouldBe(
+            ["CreateTenant", "CreatePlan", "CreateTermsVersion", .. ProductArchitectureRows.CreatedWithLocation], ignoreOrder: true);
         unexplained.Select(operation => OperationIdOf(operation.Value)).ShouldBeEmpty();
     }
 

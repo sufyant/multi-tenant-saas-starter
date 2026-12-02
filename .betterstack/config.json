@@ -9,6 +9,40 @@
   "telemetry": {
     "sources": [
       { "name": "api", "platform": "open_telemetry", "data_region": "europe" }
+    ],
+    "alert_defaults": {
+      "alert_type": "threshold",
+      "operator": "higher_than",
+      "check_period": 60,
+      "query_period": 600,
+      "confirmation_period": 300,
+      "recovery_period": 300,
+      "on_missing_data": "dont_fire",
+      "escalation_target": "current_team",
+      "email": true,
+      "push": false,
+      "sms": false,
+      "call": false
+    },
+    "alerts": [
+      {
+        "name": "api 5xx share",
+        "source": "api",
+        "value": 0.05,
+        "sql": "SELECT {{time}} AS time, sumMergeIf(bucket_count, toUInt16OrNull(label('http.response.status_code')) >= 500) / sumMerge(bucket_count) AS value FROM {{source}} WHERE dt BETWEEN {{start_time}} AND {{end_time}} AND name = 'http.server.request.duration' GROUP BY time HAVING sumMerge(bucket_count) >= 20 ORDER BY time"
+      },
+      {
+        "name": "api slow answers",
+        "source": "api",
+        "value": 2,
+        "sql": "SELECT {{time}} AS time, histogramQuantile(0.95) AS value FROM {{source}} WHERE dt BETWEEN {{start_time}} AND {{end_time}} AND name = 'http.server.request.duration' GROUP BY time ORDER BY time"
+      },
+      {
+        "name": "api messages wait",
+        "source": "api",
+        "value": 300000,
+        "sql": "SELECT {{time}} AS time, histogramQuantile(0.95) AS value FROM {{source}} WHERE dt BETWEEN {{start_time}} AND {{end_time}} AND name = 'wolverine-effective-time' GROUP BY time ORDER BY time"
+      }
     ]
   },
   "uptime": {

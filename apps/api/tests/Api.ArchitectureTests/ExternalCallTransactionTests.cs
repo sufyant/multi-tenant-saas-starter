@@ -81,6 +81,7 @@ public sealed class ExternalCallTransactionTests : IAsyncLifetime
                 typeof(MovePricesCommand),
                 typeof(KeepCustomerEmailCommand),
                 typeof(ChargeExtraCommand),
+                .. ProductArchitectureRows.ExternalServiceCallers,
             ],
             ignoreOrder: true);
         withTransaction.ShouldBeEmpty();

@@ -1,0 +1,6 @@
+<Project>
+  <!-- X10: the versions of the product's packages, one PackageVersion each, and the rows of docs/product-licenses.md. The template ships
+       this file empty and never changes it. -->
+  <ItemGroup>
+  </ItemGroup>
+</Project>

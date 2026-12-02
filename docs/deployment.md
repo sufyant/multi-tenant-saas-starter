@@ -824,11 +824,14 @@ What the file holds:
 | Monitor `<environment> api` | `GET <API_URL>/v1/me/tenants` must answer 401 | The public route of the smoke test (section 2, step 6). The health endpoints answer only on the management port |
 | Monitors `<environment> web` and `<environment> platform` | `GET <WEB_URL>/health` and `GET <PLATFORM_URL>/health` must answer 2xx | The health paths of `.railway/web.json` and `.railway/platform.json` (section 2, step 9) |
 | Heartbeat `<environment> api-worker` | Expects a call every 180 seconds (`period`), with 120 seconds of grace (`grace`) | `api-worker` answers no public route, so no monitor can call it. The worker calls the heartbeat's URL with GET every 60 seconds while it is ready. A lost call never alerts: the period holds three calls. A crash or a hang alerts about 5 minutes after the last call (180 + 120 seconds), as the monitors do |
+| Alert `<environment> api 5xx share` | Fires when more than 5 % of the API's answers are 5xx over 10 minutes, with at least 20 answers in a time bucket | A symptom that users see. Below 20 answers one failure is a large share of nothing; the errors themselves alert through Errors |
+| Alert `<environment> api slow answers` | Fires when the 95th percentile of the API's answer time is above 2 seconds over 10 minutes | A symptom that users see. A normal answer takes well under a second; 2 seconds is slow for most users |
+| Alert `<environment> api messages wait` | Fires when the 95th percentile of the time from a message's send to its end (`wolverine-effective-time`, in milliseconds) is above 5 minutes over 10 minutes | A symptom of a worker that is down, stuck or too slow: emails, notifications and purges wait. The heartbeat alerts when the worker stops; this one alerts when it runs but falls behind |
 | Check interval | 180 seconds | The free plan's shortest interval |
-| Alert delay | 300 seconds of failure; resolved after 180 seconds up | A deploy's restart or a short network fault needs no person. Google, *Site Reliability Engineering*, chapter 6: alert on symptoms, and only when a person must act |
+| Alert delay | Monitors: 300 seconds of failure; resolved after 180 seconds up. Telemetry alerts: checked every 60 seconds over the last 10 minutes; fire after 300 seconds above the threshold; resolved after 300 seconds below it | A deploy's restart or a short network fault needs no person. Google, *Site Reliability Engineering*, chapter 6: alert on symptoms, and only when a person must act |
 | Alert channel | Email, no escalation policy | The free plan has email and Slack alerts only. Push, phone and SMS need a responder seat (step 47) |
 
-`plan` and `apply` compare only the Telemetry sources, monitors and heartbeats of one environment: those whose name starts with `<environment> `. `apply` deletes such a monitor or heartbeat when the file does not hold it. A heartbeat's URL and a source's token are secrets, so the script never prints them. It never deletes an Errors application or a Telemetry source: deleting one deletes its data, so `plan` prints that it leaves it.
+`plan` and `apply` compare only the Telemetry sources and alerts, monitors and heartbeats of one environment: those whose name starts with `<environment> `. `apply` deletes such a monitor or heartbeat when the file does not hold it. A heartbeat's URL and a source's token are secrets, so the script never prints them. It never deletes an Errors application or a Telemetry source: deleting one deletes its data, so `plan` prints that it leaves it.
 
 ### First setup
 
@@ -854,7 +857,7 @@ Do these steps once for staging. For production, do steps 3 to 7 with `productio
    pnpm betterstack:apply <environment>
    ```
 
-   The first plan for staging creates the three Errors applications, the Telemetry source `staging api`, the three monitors and the heartbeat `staging api-worker`. `apply` asks before it changes anything. Run the plan again: it prints `No difference.`
+   The first plan for staging creates the three Errors applications, the Telemetry source `staging api`, the three monitors and the heartbeat `staging api-worker`. The three Telemetry alerts wait for the source (`! alert ... waits`). `apply` asks before it changes anything. Run `apply` again: it creates the alerts, each on an exploration of the same name that holds its SQL. Run the plan again: it prints `No difference.`
 5. **Set the DSN of each application, the heartbeat's URL and the telemetry variables in Railway.** In Better Stack, open Errors, then each application, then its "Ingest" tab. The DSN is `https://<application token>@<ingesting host>/<application id>` (Better Stack docs, "Sentry SDK"). In the Railway dashboard, set these shared variables of `<environment>`, the DSNs as sealed variables. Never paste a DSN into a file or a chat.
 
    | Shared variable | Value |
@@ -916,6 +919,7 @@ After the next deploy, check:
 
 - In Better Stack, Uptime, the three monitors of the environment show "Up".
 - In Better Stack, Telemetry, the source `<environment> api` shows logs, spans and metrics within a few minutes. The service name is `Api`. Search the logs for `[email]`: a log that held an address shows the mark, and no address. Without data, check that `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` are set on `api-web` and `api-worker`, and that the endpoint starts with `https://`.
+- In Better Stack, Telemetry, "Explorations", each exploration `<environment> api ...` draws a line. An empty chart means that a metric name or a label in its SQL is not the name that Better Stack stores. Run `SELECT DISTINCT name FROM {{source}}` on the source's metrics to see the names, correct the SQL in `.betterstack/config.json` in a pull request, and apply again. The SQL was written from Better Stack's documentation before the first data came (`.betterstack/README.md`).
 - In Better Stack, Uptime, "Heartbeats", the heartbeat `<environment> api-worker` shows "Up". "Pending" means that no call came yet: check that `Host__Heartbeat__Url` is set and that `api-worker` is ready.
 - An error in an app shows in its Errors application with the right `environment`, and a new error posts to the Slack channel.
 - For the web app, open it in a browser and run this in the browser's console: `setTimeout(() => { throw new Error("error tracking test") })`. The error shows in the Errors application `web` with the right `environment`, and a message reaches the Slack channel.
@@ -926,6 +930,8 @@ After the next deploy, check:
 - `! Errors application "<name>" is not in .betterstack/config.json`: the script leaves it. Add it to the file, or delete it by hand when its errors are not needed.
 - `! Telemetry source "<name>" is ... in ...`: the API cannot change a source's platform or region. Create a new source with the file's values by hand, move the two variables in Railway to it (step 5), then delete the old one. Deleting it deletes its data.
 - `! Telemetry source "<name>" is not in .betterstack/config.json`: the script leaves it. Add it to the file, or delete it by hand when its data is not needed.
+- `! alert "<name>" waits for the Telemetry source ...`: the source does not exist yet, so its alert has no source to watch. Apply once to create the source, then apply again.
+- `! exploration "<name>" has no alert in .betterstack/config.json`: the script leaves an exploration of the environment that the file does not name, because a person may have made it. Delete it by hand when no one needs it: that deletes its alert too.
 - A monitor of another environment, or with a name that does not start with `<environment> `, is never in a plan. Uptime's free plan holds 10 monitors and 10 heartbeats; the two environments use 6 monitors and 2 heartbeats.
 
 ### Later steps

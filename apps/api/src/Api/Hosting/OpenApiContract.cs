@@ -507,7 +507,9 @@ internal static partial class OpenApiContract
     // The generator knows the values of the default enum converter only. An enum with a converter of its own, such as Language and
     // MemberRole, which read an exact name only (ExactNameEnumConverter), would so have a schema without values, and a nullable field of
     // it no schema at all. So the schema is a string with the JSON names, the names the converter reads, and a nullable field refers to
-    // the schema and may be null. OpenApiContractTests fails for a field that holds a language and does not refer to the schema Language.
+    // the schema and may be null. A nullable field of an enum of the default converter lists the values and null in place; it refers to
+    // the schema too, so the field and the schema have one list of values. OpenApiContractTests fails for a field that holds a language
+    // and does not refer to the schema Language.
     private static async Task DescribeEnumValues(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         var type = context.JsonTypeInfo.Type;
@@ -522,8 +524,11 @@ internal static partial class OpenApiContract
                 schema.Enum = [.. values.Select(value => (JsonNode)JsonValue.Create(value))];
             }
         }
-        else if (Nullable.GetUnderlyingType(type) is { IsEnum: true } underlying && schema is { Type: null, Enum: null, OneOf: null })
+        else if (Nullable.GetUnderlyingType(type) is { IsEnum: true } underlying && schema.OneOf is null)
         {
+            // The values and null that the default converter lists in place would have no member names (NameEnumMembers).
+            schema.Type = null;
+            schema.Enum = null;
             schema.OneOf =
             [
                 new OpenApiSchema { Type = JsonSchemaType.Null },

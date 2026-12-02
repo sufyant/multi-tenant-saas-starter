@@ -9,8 +9,6 @@ namespace Api.ArchitectureTests;
 // reaches a release.
 public sealed class LicenseTests
 {
-    private const string LicensesFile = "docs/licenses.md";
-
     // The one package that declares its license as a file, not as an expression: Stripe's official library, the adapter of the billing
     // provider (step 40; the coordinator's choice of 2026-11-15, docs/licenses.md). Its file must stay the Apache License 2.0, so a change
     // of the license at a new version fails here as any other does.
@@ -20,6 +18,9 @@ public sealed class LicenseTests
 
     // Permissive licenses. Any other, commercial and source-available ones above all, needs a decision first.
     private static readonly string[] Permitted = ["MIT", "Apache-2.0", "BSD-3-Clause", "PostgreSQL"];
+
+    // The template's table and the product's (X10).
+    private static readonly string[] LicensesFiles = ["docs/licenses.md", "docs/product-licenses.md"];
 
     [Fact]
     public void ListPackages_EveryProjectOfTheSolution_HasExactlyOneRowPerPackage()
@@ -57,12 +58,12 @@ public sealed class LicenseTests
         used.Where(package => IsNamedByFixedRule4(package.Package, package.Version)).ShouldBeEmpty();
     }
 
-    // The rows of the table in the file, after its header and separator: package and license.
+    // The rows of the table in each file, after its header and separator: package and license.
     private static List<(string Package, string License)> Listed() =>
     [
-        .. File.ReadLines(Path.Combine(Solution.Root, LicensesFile))
+        .. LicensesFiles.SelectMany(file => File.ReadLines(Path.Combine(Solution.Root, file))
             .Where(line => line.StartsWith("| ", StringComparison.Ordinal))
-            .Skip(2)
+            .Skip(2))
             .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
             .Select(cells => (cells[1], cells[2])),
     ];

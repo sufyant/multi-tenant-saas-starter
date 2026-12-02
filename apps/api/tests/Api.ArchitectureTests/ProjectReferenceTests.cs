@@ -96,10 +96,11 @@ public sealed class ProjectReferenceTests
                 []),
             "Api" => new([$"{module}.Application", $"{module}.Contracts", Solution.SharedKernel], [Wolverine], [AspNetCore]),
             // Wolverine's EF Core integration registers the module's DbContext (W1). Billing's adapter of the billing provider is
-            // Stripe's own library (step 40; the coordinator's choice of 2026-11-15, docs/licenses.md).
+            // Stripe's own library (step 40; the coordinator's choice of 2026-11-15, docs/licenses.md). A product module's are in its
+            // own file (X9).
             "Infrastructure" => new(
                 [$"{module}.Application", $"{module}.Domain", $"{module}.Contracts", Solution.SharedKernel, Solution.Tenancy],
-                ["Microsoft.EntityFrameworkCore.*", "Npgsql.*", "Microsoft.Extensions.*", "WolverineFx", "WolverineFx.EntityFrameworkCore", .. module == "Billing" ? ["Stripe.net"] : Array.Empty<string>()],
+                ["Microsoft.EntityFrameworkCore.*", "Npgsql.*", "Microsoft.Extensions.*", "WolverineFx", "WolverineFx.EntityFrameworkCore", .. module == "Billing" ? ["Stripe.net"] : ProductArchitectureRows.InfrastructurePackages.GetValueOrDefault(module, [])],
                 []),
             _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, "Every layer has a row in the table."),
         };

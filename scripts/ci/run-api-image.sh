@@ -95,7 +95,7 @@ docker run --rm --network api-image \
   -e ConnectionStrings__Migrations="Host=api-db;Port=5432;Database=app;Username=api_owner;Password=$owner_password" \
   api migrate 2>&1 | tee "$RUNNER_TEMP/migrate.log"
 
-# Every required setting (apps/api/docs/configuration.md). The fake values reach no real service.
+# Every required setting (apps/api/docs/configuration.md and product-configuration.md, X10). The fake values reach no real service.
 {
   echo "ASPNETCORE_ENVIRONMENT=Production"
   echo "ConnectionStrings__Database=Host=api-db;Port=5432;Database=app;Username=api_application;Password=$application_password"

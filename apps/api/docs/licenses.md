@@ -2,6 +2,8 @@
 
 Every NuGet package of every project in `Api.slnx`, direct and transitive, with the license its package declares (its SPDX license expression). Sorted by package. A package has one row, whatever versions are in use. The table names no version. A version update changes this file only when it adds or removes a package, or changes a license.
 
+A package that only a product uses has its row in `product-licenses.md` (X10).
+
 Permitted licenses: MIT, Apache-2.0, BSD-3-Clause, PostgreSQL. A package under another license needs a decision first (fixed rule 4).
 
 One package declares its license as a file, not as an SPDX expression: Stripe.net, Stripe's official library, which the billing provider's adapter uses (step 40). Its file is the Apache License 2.0. `LicenseTests` reads that file for this package alone and accepts only the Apache License 2.0, so a change of the license at a new version fails as any other does. The coordinator's choice of 2026-11-15, over an HTTP client of our own: Stripe's library verifies the webhook's signature and pins the API version, which our own code would have to do (Ousterhout, *A Philosophy of Software Design*, chapter 4).

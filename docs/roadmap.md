@@ -764,6 +764,11 @@ Parts:
 
 - As built: the guide, and `docs/deployment.md`, section 12, points to it. The thread's choice, not the maintainer's decision: a product starts from a clone of the template with the remote `upstream`, pushed to an empty repository, not from GitHub's "Use this template", which starts a history without the template's commits, so each merge would need `--allow-unrelated-histories` and conflict on every file; and not from a fork, which cannot be private (GitHub Docs, "Creating a repository from a template" and "About forks").
 
+41d-follow-ups: the gaps that the first product found in the extension points, one small pull request each.
+
+- As built, part 1: the product's rows of three architecture tests (`ProductArchitectureRows`, X9): its Infrastructure packages, its messages that call an external service, and its 201 answers with `Location`. The terms gate's test sends each endpoint a body of a type that it accepts, because routing answers 415 before the gate. The OpenAPI document gives a nullable enum of the default converter as null or the enum, as it gives one of a custom converter, so `NameEnumMembers` no longer fails on it.
+- As built, part 2: the product's packages and settings (X10): `ProductPackages.props`, `docs/product-licenses.md`, `docs/product-configuration.md` and `appsettings.Product.Example.json`, which `LicenseTests` and `ConfigurationDocumentTests` read with the template's files. The retry of a form with an idempotency key is documented: the hash is of the body's bytes, boundary included, so a client sends the same bytes again.
+
 ## 10. Step 42: Observability
 
 Status: in progress.
@@ -787,6 +792,8 @@ Parts:
 42b-frontend: the traces of the web app and the platform app (their server side), linked to the API's spans by `traceparent`, to the same backend. The frontend's open item "Tracing" (`docs/frontend/ARCHITECTURE.md`, F55) closes.
 
 42c-alerts: the three alerts of the decided points, as code where Better Stack's API manages them, and as manual steps of `docs/deployment.md`, section 16, where it does not.
+
+- As built: the three alerts in `.betterstack/config.json` (`telemetry.alerts`), each on an exploration of the same name that holds its SQL, planned and applied by `scripts/betterstack/config.sh`. Better Stack's API manages both, so no step is manual. The thresholds: more than 5 % of answers 5xx, a p95 answer time above 2 seconds, and a p95 message wait (`wolverine-effective-time`) above 5 minutes, each over 10 minutes and for 5 minutes (`docs/deployment.md`, section 16). The thread's choices, not the maintainer's decisions. The SQL is checked against the first data (`.betterstack/README.md`, "Decisions").
 
 ## 11. Step 43: Accessibility and end-to-end tests
 
@@ -851,7 +858,7 @@ The work comes in this order. A thread that finishes an item updates this sectio
 3. Step 39 is done (#289 to #295), in the parts of section 7. Step 38 is done (#283 to #288). Support access's shape is decided (`docs/decisions.md`, section 2, 2026-11-14); it is settled before a product writes the terms' text.
 4. Small findings that no pull request fixes yet:
    - The Figma follow-ups of `docs/design/followups.md`.
-5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Step 42 runs in the parts of section 10: 42a-backend, then 42b-frontend and 42c-alerts. Then steps 43 to 47, in the order of section 1.
+5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 runs in the parts of section 10: 42a-backend, then 42b-frontend and 42c-alerts. Then steps 43 to 47, in the order of section 1.
 6. Wolverine 6.63 or later, when Dependabot brings it (`docs/decisions.md`, section 2).
 
 Which threads may run at the same time:

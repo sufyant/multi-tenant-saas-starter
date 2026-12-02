@@ -11,8 +11,8 @@ WORKDIR /src
 
 # What restore needs comes first, so a change to the source alone reuses the restore layer.
 # COPY --parents keeps each project file in its own directory. .dockerignore leaves the test projects out. Api.csproj imports
-# the product's ProductModules.props (X8).
-COPY --parents global.json Directory.Build.props Directory.Packages.props .editorconfig src/**/*.csproj src/Api/ProductModules.props ./
+# the product's ProductModules.props (X8), and Directory.Packages.props the product's ProductPackages.props (X10).
+COPY --parents global.json Directory.Build.props Directory.Packages.props ProductPackages.props .editorconfig src/**/*.csproj src/Api/ProductModules.props ./
 RUN dotnet restore src/Api/Api.csproj
 
 COPY src/ src/
