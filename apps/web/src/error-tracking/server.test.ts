@@ -37,6 +37,8 @@ afterAll(async () => {
 
 it("StartTracing_ASpan_ReachesTheCollectorScrubbedAndNotTheErrorTracker", async () => {
   vi.stubEnv("OTEL_EXPORTER_OTLP_ENDPOINT", origin);
+  // With a release, as in an image that CI built, the SDK would count each incoming request as a session.
+  vi.stubEnv("SENTRY_RELEASE", "a1b2c3d");
   // The order of instrumentation.ts: the traces start, then error tracking, which must not take the tracer provider.
   const tracing = startTracing("test-app");
   startServerErrorTracking({
