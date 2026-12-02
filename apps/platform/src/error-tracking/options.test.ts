@@ -67,6 +67,11 @@ describe("serverOptions", () => {
     });
     expect(options.environment).toBe("staging");
   });
+
+  // The app's own tracer provider owns the spans (F67). By default the Next.js SDK registers a provider of its own.
+  it("ServerOptions_OpenTelemetry_RegistersNoTracerProvider", () => {
+    expect(serverOptions(tracking).enableOpenTelemetrySetup).toBe(false);
+  });
 });
 
 describe("beforeSend", () => {

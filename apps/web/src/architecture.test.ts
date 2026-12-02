@@ -169,4 +169,27 @@ describe("architecture of apps/web", () => {
       "packages/ui/src/components/probe/probe.tsx",
     ]);
   });
+
+  // Only src/tracing imports the OpenTelemetry SDK; the BFF of @repo/api-client and any other code may import its API (F67).
+  it("F67_AppsWeb_ImportsTheTracingSdkOnlyInSrcTracing", () => {
+    const sdk =
+      'import { TracerProvider } from "@opentelemetry/sdk-trace";\n\nexport const provider = TracerProvider;\n';
+    const api =
+      'import { trace } from "@opentelemetry/api";\n\nexport const tracer = trace;\n';
+    const paths = [
+      "apps/web/src/tracing/probe.ts",
+      "apps/web/src/error-tracking/probe.ts",
+      "apps/web/src/instrumentation.ts",
+      "apps/web/src/shared/probe.ts",
+      "packages/api-client/src/probe.ts",
+    ];
+
+    expect(sdkImportRefusals(join(app, "../.."), paths, sdk)).toEqual([
+      "apps/web/src/error-tracking/probe.ts",
+      "apps/web/src/instrumentation.ts",
+      "apps/web/src/shared/probe.ts",
+      "packages/api-client/src/probe.ts",
+    ]);
+    expect(sdkImportRefusals(join(app, "../.."), paths, api)).toEqual([]);
+  });
 });

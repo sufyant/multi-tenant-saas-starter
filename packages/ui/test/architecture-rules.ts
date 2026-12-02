@@ -1003,13 +1003,14 @@ export function duplicateRuleIds(document: string): Finding[] {
 }
 
 /**
- * The paths, relative to the repository root, where the repository's Biome configuration refuses an import of the error tracker's SDK
- * (F55). Biome checks no text that comes on standard input, so the rule writes one probe file at each path into a temporary folder,
+ * The paths, relative to the repository root, where the repository's Biome configuration refuses the probe's import: by default the
+ * error tracker's SDK (F55), or another `source`, such as the OpenTelemetry SDK (F67). Biome checks no text that comes on standard input, so the rule writes one probe file at each path into a temporary folder,
  * beside a copy of `biome.json`, and lints that folder.
  */
 export function sdkImportRefusals(
   repositoryRoot: string,
   paths: string[],
+  source = 'import { captureException } from "@sentry/nextjs";\n\nexport const report = captureException;\n',
 ): string[] {
   const folder = mkdtempSync(join(tmpdir(), "sdk-imports-"));
   try {
@@ -1022,10 +1023,7 @@ export function sdkImportRefusals(
     );
     for (const path of paths) {
       mkdirSync(join(folder, dirname(path)), { recursive: true });
-      writeFileSync(
-        join(folder, path),
-        'import { captureException } from "@sentry/nextjs";\n\nexport const report = captureException;\n',
-      );
+      writeFileSync(join(folder, path), source);
     }
     let output: string;
     try {
