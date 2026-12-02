@@ -124,6 +124,9 @@ jobs:
       # stops one that passes 11 GB (section 9, rule 11).
       - name: Test
         working-directory: .
+        # A runner with fewer cores sets more seconds (X11). Without the repository variable, the tests wait 30 seconds.
+        env:
+          API_TESTS_TRACKING_TIMEOUT_SECONDS: ${{ vars.API_TESTS_TRACKING_TIMEOUT_SECONDS }}
         run: scripts/ci/test-api.sh
 
       # A hang that runs into timeout-minutes cancels the job, so the step runs on a cancel too.
@@ -187,6 +190,8 @@ jobs:
           global-json-file: apps/api/global.json
 
       - name: Copy the example product over the template, then build and test it
+        env:
+          API_TESTS_TRACKING_TIMEOUT_SECONDS: ${{ vars.API_TESTS_TRACKING_TIMEOUT_SECONDS }}
         run: scripts/ci/test-example-product.sh
 
   # The image jobs test the images, not the business logic. The api job runs the test suite.

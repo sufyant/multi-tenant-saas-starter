@@ -183,6 +183,14 @@ The jobs `web-image` and `platform-image` in `.github/workflows/ci.yml` build ea
 
 `delivery.yml` passes the secret to `ci.yml`, so the images that go to staging and production upload their maps. A fork's or Dependabot's pull request gets no secret, and its build uploads nothing and passes. With the token but without one of the three variables, the build stops, because the uploader would otherwise send the token to sentry.io (Better Stack docs, "Upload source maps"; GitHub Docs, "Using secrets in GitHub Actions").
 
+### 3.9 The API tests' wait on a slow runner
+
+The jobs `api` and `example-product` in `.github/workflows/ci.yml` pass a repository variable to the API's tests. The template does not set it.
+
+| Name | Kind | What it holds | Who sets it |
+| --- | --- | --- | --- |
+| `API_TESTS_TRACKING_TIMEOUT_SECONDS` | variable | How many seconds a test waits for the messages it caused (`ApiFactory.TrackingTimeout`, X11 in `apps/api/docs/ARCHITECTURE.md`). Without it, 30. A repository whose runners have 2 cores sets 60 | The maintainer of that repository, with `gh variable set API_TESTS_TRACKING_TIMEOUT_SECONDS --body 60` |
+
 ## 4. Plan limits
 
 Rulesets, including tag rulesets, and environment secrets are enforced on private repositories only with GitHub Pro, Team or Enterprise. The same is true for environments and their deployment branches and tags.
