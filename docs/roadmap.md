@@ -764,6 +764,10 @@ Parts:
 
 - As built: the guide, and `docs/deployment.md`, section 12, points to it. The thread's choice, not the maintainer's decision: a product starts from a clone of the template with the remote `upstream`, pushed to an empty repository, not from GitHub's "Use this template", which starts a history without the template's commits, so each merge would need `--allow-unrelated-histories` and conflict on every file; and not from a fork, which cannot be private (GitHub Docs, "Creating a repository from a template" and "About forks").
 
+41d-follow-ups: the gaps that the first product found in the extension points, one small pull request each.
+
+- As built, part 1: the product's rows of three architecture tests (`ProductArchitectureRows`, X9): its Infrastructure packages, its messages that call an external service, and its 201 answers with `Location`. The terms gate's test sends each endpoint a body of a type that it accepts, because routing answers 415 before the gate. The OpenAPI document gives a nullable enum of the default converter as null or the enum, as it gives one of a custom converter, so `NameEnumMembers` no longer fails on it.
+
 ## 10. Step 42: Observability
 
 Status: in progress.

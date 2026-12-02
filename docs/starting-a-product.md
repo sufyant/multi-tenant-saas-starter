@@ -8,7 +8,7 @@ This guide starts a product from the template and keeps the two connected. It ha
 4. Move a general feature from the product into the template.
 5. What can conflict, and what to do.
 
-The rules behind this guide are in `docs/roadmap.md`, step 41, and in X1 to X8 of `apps/api/docs/ARCHITECTURE.md`.
+The rules behind this guide are in `docs/roadmap.md`, step 41, and in X1 to X9 of `apps/api/docs/ARCHITECTURE.md`.
 
 ## The idea in one paragraph
 
@@ -56,6 +56,7 @@ After a change to a list of the API, run `pnpm generate` and commit what it writ
 | The module in the solution | Run `dotnet sln apps/api/Api.slnx add <project>` for each project of the module | `scripts/ci/test-example-product.sh` | X8 |
 | The module in the host | `apps/api/src/Api/ProductModules.props` (the `ProjectReference` of the module's `Api` and `Infrastructure`) and `apps/api/src/Api/Hosting/ProductModules.cs` (its handler assembly, its services, its tenant purge participant and its endpoints) | the same two files | X8 |
 | A tenant table | The module's migration. Add one row for the table to `apps/api/tests/Api.IntegrationTests/Fixtures/ProductTenantTables.cs`, so the isolation tests check it | `ProductTenantTables.cs` | X8; R9 |
+| A package of a module's Infrastructure project, a message whose handler calls an external service, or a 201 with `Location` | `apps/api/tests/Api.ArchitectureTests/Fixtures/ProductArchitectureRows.cs`: one row for each, so the architecture tests accept it | none | X9 |
 | Permissions | `ControlPlane.Domain/ProductPermissions.cs`: the constants, the `Tenant` and `Platform` sets, and the sets of the Admin and the Member | `ProductPermissions.cs` | X1; X2 |
 | Features and limits | `ControlPlane.Domain/Plans/ProductFeatureKeys.cs` and `ProductLimitKeys.cs`. A module checks its own limit with `IEntitlementDirectory.ReadLimitAsync` | the same two files; `GetProjectLimitHandler.cs` | X1; X3 |
 | Usage meters | `ControlPlane.Domain/Plans/ProductMeters.cs` | `ProductMeters.cs` | X5 |
@@ -117,7 +118,7 @@ A feature that the product built first can be useful for every product. It moves
 
 1. In the template, copy the module's folder `apps/api/src/Modules/<Name>/` unchanged, with its migrations, and its tests outside the folder, such as `apps/api/tests/Api.IntegrationTests/Tenant/<Name>/`.
 2. Move each line from the product's lists to the template's lists: `ProductPermissions` to `PermissionPools`, `ProductFeatureKeys` to `FeatureKeys`, `ProductLimitKeys` to `LimitKeys`, `ProductMeters` to `MeterCatalog.Template`, `ProductAuditOperations` to `AuditOperations`, `ProductNotifications` to `NotificationCatalog.Template`, and the words from `messages/product/` to the template's messages.
-3. Register the module where the template registers its own: `Api.csproj`, `ModuleComposition` and `Program` in place of `ProductModules.props` and `ProductModules.cs`, its infrastructure in the tests' fixture `Database.cs`, and `TenantTables` in place of `ProductTenantTables`. Add the projects to the solution.
+3. Register the module where the template registers its own: `Api.csproj`, `ModuleComposition` and `Program` in place of `ProductModules.props` and `ProductModules.cs`, its infrastructure in the tests' fixture `Database.cs`, and `TenantTables` in place of `ProductTenantTables`. Move its rows of `ProductArchitectureRows` into the three architecture tests. Add the projects to the solution.
 4. Move the screens the same way: the section into the template's menu, the group into `permissions.ts`.
 5. Keep every stored name: the schema, the tables, the migrations' ids, the permissions, the keys, the meters, the audit operations and the notification types. The product's database already holds them, so a new name would lose its data.
 6. Run `pnpm generate`, the tests and the example job, and open the template's pull request.
