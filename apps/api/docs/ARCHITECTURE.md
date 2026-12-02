@@ -273,6 +273,8 @@ Rules W1 to W9 come from a spike. The spike is in `apps/api/spikes/WolverineRlsS
 | I6 | Validation failures are not saved. A business rejection is saved before any business change (W7). An exception rolls back the business transaction and releases the claim. A server failure from that exception saves no result. A retry runs again. Each endpoint's mapping is a pure function of its saved result | Stripe, "Idempotent requests". W7 |
 | I7 | `Host:Idempotency:KeyRetention` is at least 24 hours. A worker hosted service sends a Wolverine cleanup message each hour. The handler deletes expired rows and keeps an active lease. The role all includes this worker service. A web host does not run it | Stripe, "Idempotent requests". Twelve-Factor, Factor VIII |
 
+The hash of I3 is of the body's bytes. A multipart body holds a boundary that the client picks. A client that builds the form again picks a new boundary, so its retry has another body and answers 422 (I5). So a client keeps the bytes of a form request and sends the same bytes again on a retry. The template has no form endpoint; a product that adds one tells its clients so, or reads the fields and the files into the hash in place of the bytes.
+
 The claim expires after `IdempotencyExecutor.ClaimLifetime` so a crashed caller does not hold a key forever.
 An expired, unfinished claim can be taken again only when no live handler holds its row lock.
 Its new lease fences the old handler: if that handler can no longer update its claim, its whole transaction rolls back.

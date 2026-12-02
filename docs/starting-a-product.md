@@ -66,6 +66,8 @@ After a change to a list of the API, run `pnpm generate` and commit what it writ
 | Notification types | `Notifications.Domain/ProductNotifications.cs`. The module sends `SendNotificationCommand` | `ProductNotifications.cs`; `NotifyProjectCreatedHandler.cs` | X7 |
 | The texts of the emails and the notifications | `packages/emails/messages/product/{en,tr,ar}.json`: a word for each feature and limit key, a word for each notification area (`notificationWords.area`), and the title and the body of each notification type, with the other texts of U1 to U5 | `packages/emails/messages/product/` | X1; F54 |
 
+An endpoint that takes a form (`multipart/form-data`) with an idempotency key compares the body's bytes on a retry, boundary included. A client that builds the form again gets 422, so it sends the same bytes again (`apps/api/docs/ARCHITECTURE.md`, section 3, "HTTP idempotency").
+
 A product's permission, key, meter, operation or notification type needs no migration of the template's tables: no constraint lists them.
 
 ### 2.2 The tenant web and the platform
