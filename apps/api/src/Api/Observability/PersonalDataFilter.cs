@@ -96,10 +96,19 @@ internal static partial class PersonalDataFilter
         }
     }
 
-    // The values of an exception's event, before Activity.AddException adds them, as Wolverine calls it for a handler's exception.
-    // AddException adds the exception's own message and stack trace only when the values lack them.
+    // The values of an exception's event, before Activity.AddException adds them, as Wolverine calls it for a handler's exception. The
+    // values that the caller gives lose their addresses and tokens. AddException adds the exception's own message and stack trace only
+    // when the values lack them, so the filter adds them first, filtered.
     public static void Record(Exception exception, ref TagList tags)
     {
+        for (var index = 0; index < tags.Count; index++)
+        {
+            if (tags[index].Value is string text)
+            {
+                tags[index] = new(tags[index].Key, Replace(text));
+            }
+        }
+
         if (!Holds(tags, ExceptionMessage))
         {
             tags.Add(ExceptionMessage, Replace(exception.Message));
