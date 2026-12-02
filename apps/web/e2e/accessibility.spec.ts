@@ -1,7 +1,7 @@
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { localeCookie } from "@repo/ui/lib/locale";
-import { mockMembers, northwind } from "./api";
+import { mockMembers, mockNotifications, northwind } from "./api";
 import { expectAccessible } from "./axe";
 import { lossOf, regionsOf, stopsOf, textSpacing } from "./keyboard";
 
@@ -25,6 +25,8 @@ const open = async (
       { name: localeCookie, value: "en", url: test.info().project.use.baseURL },
     ]);
   await mockMembers(page);
+  // The bell's calls answer, so no "isn't answering" bar comes and goes while a test runs.
+  await mockNotifications(page, { items: [], unread: 0 });
   await page.goto(path.path);
   // The page's own content, not its skeleton: the heading shows while the list still loads.
   await path
