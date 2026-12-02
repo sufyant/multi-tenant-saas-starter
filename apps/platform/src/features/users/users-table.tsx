@@ -51,7 +51,10 @@ export function UsersTable({
   const nameText = (user: UserResponse) =>
     userNameOf(user, t("users.deletedUser"));
   const name = (user: UserResponse) => (
-    <Link href={`/users/${user.id}`} className="truncate hover:underline">
+    <Link
+      href={`/users/${user.id}`}
+      className="inline-block max-w-full truncate align-top hover:underline"
+    >
       <bdi>{nameText(user)}</bdi>
     </Link>
   );

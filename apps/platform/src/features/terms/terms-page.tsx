@@ -61,7 +61,7 @@ export function TermsPage() {
         <span className="flex min-w-0 items-center gap-2">
           <Link
             href={termsVersionPage(version.id)}
-            className="truncate hover:underline"
+            className="inline-block max-w-full truncate align-top hover:underline"
           >
             {day(version.effectiveDate)}
           </Link>

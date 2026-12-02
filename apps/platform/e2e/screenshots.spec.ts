@@ -41,6 +41,7 @@ import {
   tenantsPage,
   users,
 } from "./api";
+import { expectAccessible } from "./axe";
 import { createUser, deleteUser } from "./clerk-users";
 import {
   emailsOff,
@@ -80,6 +81,8 @@ import { enrolledUser, signInWithEmailCode, totpCode } from "./two-step";
 const bellTabs = (page: Page) =>
   page.getByRole("tablist", { name: "Which notifications" });
 
+// Each shot is a page test too: axe checks it for WCAG 2.2 AA after the shot (F37). So axe checks each state that a shot
+// shows, in its language, theme and size. It runs after the shot, so its time never makes a toast leave before the shot.
 // Screenshots for a pull request. They run only with E2E_SCREENSHOTS=1 and write to apps/platform/test-results/screenshots,
 // which Git ignores and Playwright empties at the start of each run. Attach them to the pull request; never commit them.
 test.skip(
@@ -145,6 +148,8 @@ for (const { language, scheme, size } of variants)
         path: `${folder}/${name}-${language}-${scheme}-${size}.png`,
         fullPage: true,
       });
+
+      await expectAccessible(page);
     });
 
 // The account menu open: English light, Arabic dark and a phone, where it opens from the drawer.
@@ -183,6 +188,8 @@ for (const { language, scheme, size, name } of menus)
     await page.screenshot({
       path: `${folder}/user-menu-${language}-${scheme}-${size}.png`,
     });
+
+    await expectAccessible(page);
   });
 
 // The platform's bell and its list (the Notifications boards).
@@ -200,6 +207,8 @@ test("Screenshot_Notifications_EnglishLightDesktop", async ({ page }) => {
   await page.screenshot({
     path: `${folder}/notifications-en-light-desktop.png`,
   });
+
+  await expectAccessible(page);
 });
 
 // The shell at the sizes of the design's frames (the platform's Shell and Notifications screens), for the comparison in each pull
@@ -3115,6 +3124,8 @@ for (const shot of shellShots.map(withDefaults))
       path: `${folder}/shell-${shot.file}.png`,
       fullPage: shot.fullPage,
     });
+
+    await expectAccessible(page);
   });
 
 // The platform's Entry frames (1.01 to 1.12). The sign-in shots run signed out with the setup's user, who has an authenticator
@@ -3281,6 +3292,8 @@ test.describe("signed out", () => {
       await still(page);
 
       await page.screenshot({ path: `${folder}/entry-${shot.file}.png` });
+
+      await expectAccessible(page);
     });
 
   // Frames 1.03 and 1.04: a user without an authenticator app signs in, and the gate asks them to set one up.
@@ -3304,6 +3317,7 @@ test.describe("signed out", () => {
       await page.screenshot({
         path: `${folder}/entry-1.03-set-up-the-authenticator-en-light-desktop.png`,
       });
+      await expectAccessible(page);
 
       // biome-ignore lint/performance/useDomNodeTextContent: Playwright's Locator.innerText reads the key as the page shows it; textContent can be null.
       const secret = (await key.innerText()).replaceAll(" ", "");
@@ -3320,6 +3334,7 @@ test.describe("signed out", () => {
       await page.screenshot({
         path: `${folder}/entry-1.04-save-backup-codes-en-light-desktop.png`,
       });
+      await expectAccessible(page);
     } finally {
       await deleteUser(id);
     }
@@ -3363,4 +3378,6 @@ test("Screenshot_Entry_1.08-not-a-system-admin-en-light-desktop", async ({
   await page.screenshot({
     path: `${folder}/entry-1.08-not-a-system-admin-en-light-desktop.png`,
   });
+
+  await expectAccessible(page);
 });

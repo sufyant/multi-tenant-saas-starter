@@ -496,7 +496,8 @@ function Item({
         aria-hidden="true"
         className={cn("mt-[5px] size-2 rounded-full", unread && "bg-primary")}
       />
-      {/* 4 px between the title's link and the time's button keep WCAG 2.5.8's spacing for both; the row stays 56 px (3.01). */}
+      {/* The title's link reaches 6 px up into the row's padding, so it is 24 px high; with 4 px to the time's button, both keep
+          WCAG 2.5.8 wherever the time sits. The row stays 56 px (3.01). */}
       <div className="flex min-w-0 flex-col gap-1">
         <Link
           href={entry.href}
@@ -506,7 +507,7 @@ function Item({
             onOpen(entry, { follow });
           }}
           className={cn(
-            "text-small [overflow-wrap:anywhere] text-foreground outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring",
+            "-mt-1.5 pt-1.5 text-small [overflow-wrap:anywhere] text-foreground outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring",
             unread && "font-medium",
           )}
         >

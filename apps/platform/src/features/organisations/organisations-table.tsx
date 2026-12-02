@@ -63,7 +63,7 @@ export function OrganisationsTable({
       render: (row) => (
         <Link
           href={`/organisations/${row.id}`}
-          className="truncate hover:underline"
+          className="inline-block max-w-full truncate align-top hover:underline"
         >
           <bdi>{row.name}</bdi>
         </Link>
