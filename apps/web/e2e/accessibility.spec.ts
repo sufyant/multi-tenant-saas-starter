@@ -45,7 +45,7 @@ const pages = {
   },
   general: {
     path: `${settings}/general`,
-    ready: (main) => main.getByRole("textbox"),
+    ready: (main) => main.getByText("Active"),
   },
   members: {
     path: `${settings}/members`,

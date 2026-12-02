@@ -24,6 +24,14 @@ export async function stopsOf(
   const stops: Stop[] = [];
   for (let index = 0; index < count; index++) {
     await page.keyboard.press(key);
+    // A modal's focus guard, at either end of the dialog, sends the focus on to the dialog's first or last item a frame later.
+    // A person sees only where the focus rests.
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
     const stop = await page.evaluate((): Stop | null => {
       const focused = document.activeElement;
       if (!focused || focused === document.body) return null;
