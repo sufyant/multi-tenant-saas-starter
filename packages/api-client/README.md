@@ -55,6 +55,7 @@ The browser calls the app's BFF at `/api`, which adds the token (F6). The mutato
 | `orval` | Generates `src/generated/` (development only) | MIT |
 | `@tanstack/react-query` | The types of the query options | MIT |
 | `zod` | The Zod schemas | MIT |
+| `@opentelemetry/api` | The BFF writes the trace's `traceparent` into its call to the API (F67). Without a registered propagator it writes nothing | Apache-2.0 |
 | `msw` | The generated MSW handlers and the tests (development only) | MIT |
 | `@faker-js/faker` | The generated response mocks (development only) | MIT |
 

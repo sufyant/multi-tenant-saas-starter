@@ -1,3 +1,4 @@
+import { context, propagation } from "@opentelemetry/api";
 import { ErrorCode } from "./generated/endpoints.schemas.gen";
 import { declaredResponseHeaders, findOperation } from "./operations";
 
@@ -65,6 +66,11 @@ export function createBff({
       const value = request.headers.get(name);
       if (value !== null) headers.set(name, value);
     }
+    // The trace of the route handler goes on to the API in `traceparent` (F67). Without the app's tracing no propagator is registered,
+    // and this writes nothing.
+    propagation.inject(context.active(), headers, {
+      set: (carrier, name, value) => carrier.set(name, value),
+    });
     const hasBody = request.method !== "GET" && request.method !== "HEAD";
     let answer: Response;
     try {

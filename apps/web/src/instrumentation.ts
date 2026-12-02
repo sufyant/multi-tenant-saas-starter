@@ -2,14 +2,21 @@ import type { Instrumentation } from "next";
 import { reportRequestError } from "./error-tracking/report-error";
 
 /**
- * Runs once when the server starts: a missing or wrong environment variable stops the start here (F7). With a DSN, the server's
- * error tracking starts (F55). Every server code runs on Node.js, the proxy too.
+ * Runs once when the server starts: a missing or wrong environment variable stops the start here (F7). With an OTLP endpoint, the
+ * server's traces start (F67). With a DSN, the server's error tracking starts (F55). Every server code runs on Node.js, the proxy too.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { env } = await import("./env");
-    const { ERROR_TRACKING_DSN: dsn, ERROR_TRACKING_ENVIRONMENT: environment } =
-      env();
+    const {
+      ERROR_TRACKING_DSN: dsn,
+      ERROR_TRACKING_ENVIRONMENT: environment,
+      OTEL_EXPORTER_OTLP_ENDPOINT: tracesEndpoint,
+    } = env();
+    if (tracesEndpoint) {
+      const { startTracing } = await import("./tracing/server");
+      startTracing("web");
+    }
     if (dsn && environment) {
       const { startServerErrorTracking } = await import(
         "./error-tracking/server"

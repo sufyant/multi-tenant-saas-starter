@@ -137,6 +137,16 @@ describe("architecture of packages/ui", () => {
     ).toEqual([]);
   });
 
+  // Each app holds the same tracing code; only the service name of instrumentation.ts differs (F67).
+  it("F67_Tracing_IsTheSameInBothApps", () => {
+    expect(
+      differingFiles(
+        join(packages, "../apps/web/src/tracing"),
+        join(packages, "../apps/platform/src/tracing"),
+      ),
+    ).toEqual([]);
+  });
+
   // Each app holds the same live stream, because both read the generated client (F57, and the deviations table).
   it.each(["src/shared/notification-stream.tsx"])(
     "F57_%s_IsTheSameInBothApps",

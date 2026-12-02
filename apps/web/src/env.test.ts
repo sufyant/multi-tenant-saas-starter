@@ -84,6 +84,26 @@ describe("env", () => {
     ).toBe("a1b2c3d4e5");
   });
 
+  // Traces are optional: without an endpoint they do not start (F67). The exporter reads both variables itself.
+  it("ReadEnv_OtlpEndpointAndHeaders_ReturnsBoth", () => {
+    const variables = readEnv({
+      ...valid,
+      OTEL_EXPORTER_OTLP_ENDPOINT: "https://in.example.test",
+      OTEL_EXPORTER_OTLP_HEADERS: "Authorization=Bearer x",
+    });
+
+    expect(variables.OTEL_EXPORTER_OTLP_ENDPOINT).toBe(
+      "https://in.example.test",
+    );
+    expect(variables.OTEL_EXPORTER_OTLP_HEADERS).toBe("Authorization=Bearer x");
+  });
+
+  it("ReadEnv_OtlpEndpointThatIsNoUrl_FailsWithItsName", () => {
+    expect(() =>
+      readEnv({ ...valid, OTEL_EXPORTER_OTLP_ENDPOINT: "in.example.test" }),
+    ).toThrow("OTEL_EXPORTER_OTLP_ENDPOINT");
+  });
+
   // Error tracking is optional: without a DSN it does not start, so local runs, CI and the tests send nothing (F55).
   it.each([
     ["missing", undefined],
@@ -180,6 +200,16 @@ describe("env in railway.ts", () => {
     );
     expect(service.variables.PORT).toEqual(
       literal(String(infrastructure.port)),
+    );
+  });
+
+  // The traces go where the API's go, with its token: the same two shared variables, so the backend has one source (F67).
+  it("DefineService_TheApp_SendsItsTracesWithTheApisVariables", () => {
+    expect(service.variables.OTEL_EXPORTER_OTLP_ENDPOINT).toEqual(
+      shared("OTEL_EXPORTER_OTLP_ENDPOINT"),
+    );
+    expect(service.variables.OTEL_EXPORTER_OTLP_HEADERS).toEqual(
+      shared("OTEL_EXPORTER_OTLP_HEADERS"),
     );
   });
 

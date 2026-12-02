@@ -8,7 +8,11 @@
   },
   "telemetry": {
     "sources": [
-      { "name": "api", "platform": "open_telemetry", "data_region": "europe" }
+      {
+        "name": "services",
+        "platform": "open_telemetry",
+        "data_region": "europe"
+      }
     ],
     "alert_defaults": {
       "alert_type": "threshold",
@@ -27,19 +31,19 @@
     "alerts": [
       {
         "name": "api 5xx share",
-        "source": "api",
+        "source": "services",
         "value": 0.05,
         "sql": "SELECT {{time}} AS time, sumMergeIf(bucket_count, toUInt16OrNull(label('http.response.status_code')) >= 500) / sumMerge(bucket_count) AS value FROM {{source}} WHERE dt BETWEEN {{start_time}} AND {{end_time}} AND name = 'http.server.request.duration' GROUP BY time HAVING sumMerge(bucket_count) >= 20 ORDER BY time"
       },
       {
         "name": "api slow answers",
-        "source": "api",
+        "source": "services",
         "value": 2,
         "sql": "SELECT {{time}} AS time, histogramQuantile(0.95) AS value FROM {{source}} WHERE dt BETWEEN {{start_time}} AND {{end_time}} AND name = 'http.server.request.duration' GROUP BY time ORDER BY time"
       },
       {
         "name": "api messages wait",
-        "source": "api",
+        "source": "services",
         "value": 300000,
         "sql": "SELECT {{time}} AS time, histogramQuantile(0.95) AS value FROM {{source}} WHERE dt BETWEEN {{start_time}} AND {{end_time}} AND name = 'wolverine-effective-time' GROUP BY time ORDER BY time"
       }

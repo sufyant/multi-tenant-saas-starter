@@ -5,8 +5,11 @@ const sdk = vi.hoisted(() => ({
   init: vi.fn(),
   captureException: vi.fn(),
   captureRequestError: vi.fn(),
+  httpIntegration: vi.fn(() => ({ name: "Http" })),
 }));
 vi.mock("@sentry/nextjs", () => sdk);
+const tracing = vi.hoisted(() => ({ startTracing: vi.fn() }));
+vi.mock("./tracing/server", () => tracing);
 
 const variables = {
   NEXT_RUNTIME: "nodejs",
@@ -51,6 +54,24 @@ describe("instrumentation", () => {
         environment: "production",
       }),
     );
+  });
+
+  it("Register_WithoutEndpoint_StartsNoTraces", async () => {
+    vi.stubEnv("OTEL_EXPORTER_OTLP_ENDPOINT", "");
+    const { register } = await import("./instrumentation");
+
+    await register();
+
+    expect(tracing.startTracing).not.toHaveBeenCalled();
+  });
+
+  it("Register_WithEndpoint_StartsTheTracesOfThisApp", async () => {
+    vi.stubEnv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://in.example.test");
+    const { register } = await import("./instrumentation");
+
+    await register();
+
+    expect(tracing.startTracing).toHaveBeenCalledWith("platform");
   });
 
   it("OnRequestError_ServerError_GoesToTheTracker", async () => {
