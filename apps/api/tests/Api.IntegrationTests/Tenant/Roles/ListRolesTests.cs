@@ -10,6 +10,9 @@ namespace Api.IntegrationTests.Tenant.Roles;
 // r4b).
 public sealed class ListRolesTests(Database database) : IAsyncLifetime
 {
+    // The Member role's permissions: the template's, then the product's (X2, X11).
+    private static readonly string[] MemberPermissions = ["tenant.members.read", "tenant.profile.read", .. ProductIntegrationRows.MemberPermissions];
+
     private readonly TestData _testData = new(database);
 
     private ApiFactory _api = null!;
@@ -42,7 +45,8 @@ public sealed class ListRolesTests(Database database) : IAsyncLifetime
         items[1].GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString()).ShouldBe(["tenant.audit.read", "tenant.members.read"]);
         items[2].GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString())
             .ShouldBe(["tenant.billing.manage", "tenant.members.read", "tenant.profile.read"]);
-        items[3].GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString()).ShouldBe(["tenant.members.read", "tenant.profile.read"]);
+        items[3].GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString())
+            .ShouldBe(MemberPermissions.Order(StringComparer.Ordinal));
         items[3].GetProperty("id").GetGuid().ShouldBe(await _testData.RoleIdOfAsync(tenant.Id, "Member"));
         page.GetProperty("total").GetInt32().ShouldBe(5);
         items[0].EnumerateObject().Select(field => field.Name)

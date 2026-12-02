@@ -48,7 +48,8 @@ for project in \
   dotnet test --no-build --project "$project"
 done
 # The integration tests that a product module reaches: its own, and the template's that check every module, every tenant
-# table, every route and the tenant purge with every participant.
+# table, every route and the tenant purge with every participant, and that name each entry of a list that a product extends
+# with the rows of ProductIntegrationRows (X11).
 dotnet test --no-build --project tests/Api.IntegrationTests -- \
   --filter-class '*.Tenant.Projects.*' \
   --filter-class '*TenantTableIsolationTests' \
@@ -58,4 +59,16 @@ dotnet test --no-build --project tests/Api.IntegrationTests -- \
   --filter-class '*SuspendedUserRoutesTests' \
   --filter-class '*TenantPurgeTests' \
   --filter-class '*ExistingRetryPolicyTests' \
-  --filter-class '*HostRoleTests'
+  --filter-class '*HostRoleTests' \
+  --filter-class '*ListParameterBindingTests' \
+  --filter-class '*MigratedSchemaTests' \
+  --filter-class '*MigrationStepTests' \
+  --filter-class '*GetMyTenantTests' \
+  --filter-class '*ListRolesTests' \
+  --filter-class '*InviteMemberTests' \
+  --filter-class '*RevokeInvitationTests' \
+  --filter-class '*ChangeMemberRoleTests' \
+  --filter-class '*RemoveMemberTests' \
+  --filter-class '*GetTenantPlanTests' \
+  --filter-class '*CreatePlanTests' \
+  --filter-class '*SetEntitlementOverrideTests'

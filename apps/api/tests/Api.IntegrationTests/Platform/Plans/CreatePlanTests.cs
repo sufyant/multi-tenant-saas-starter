@@ -91,7 +91,7 @@ public sealed class CreatePlanTests(Database database) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("projects.max")]
+    [InlineData("unknown.key")]
     [InlineData("roles.custom")]
     public async Task CreatePlan_AKeyNotOnTheListOrAValueOfTheWrongKind_IsInvalidWithTheKey(string key)
     {

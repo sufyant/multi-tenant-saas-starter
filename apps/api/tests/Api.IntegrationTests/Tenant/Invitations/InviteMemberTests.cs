@@ -758,7 +758,8 @@ public sealed class InviteMemberTests(Database database) : IAsyncLifetime
     public async Task InviteMember_ARoleTheInviterHoldsExactly_CreatesTheInvitation()
     {
         var tenant = await _testData.AddTenantAsync();
-        var recruiter = await _testData.AddCustomRoleAsync(tenant.Id, "Recruiter", "tenant.invitations.create", "tenant.roles.read", "tenant.members.read", "tenant.profile.read");
+        var recruiter = await _testData.AddCustomRoleAsync(
+            tenant.Id, "Recruiter", ["tenant.invitations.create", "tenant.roles.read", "tenant.members.read", "tenant.profile.read", .. ProductIntegrationRows.MemberPermissions]);
         var inviter = _api.CreateClient(await _testData.AddMemberWithRoleAsync(tenant.Id, recruiter));
 
         var invited = await inviter.InviteMemberAsync(tenant.Id, NewEmail(), role: "member");

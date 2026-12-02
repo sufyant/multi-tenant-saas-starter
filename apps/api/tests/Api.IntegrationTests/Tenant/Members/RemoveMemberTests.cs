@@ -218,7 +218,8 @@ public sealed class RemoveMemberTests(Database database) : IAsyncLifetime
     public async Task RemoveMember_AMemberWhoseRoleTheActorHoldsExactly_RemovesIt()
     {
         var tenant = await _testData.AddTenantAsync();
-        var lead = await _testData.AddCustomRoleAsync(tenant.Id, "Lead", "tenant.members.delete", "tenant.members.read", "tenant.profile.read");
+        var lead = await _testData.AddCustomRoleAsync(
+            tenant.Id, "Lead", ["tenant.members.delete", "tenant.members.read", "tenant.profile.read", .. ProductIntegrationRows.MemberPermissions]);
         var actor = await _testData.AddMemberWithRoleAsync(tenant.Id, lead);
         var member = await _testData.UserIdOfAsync(await _testData.AddMemberAsync(tenant.Id));
 

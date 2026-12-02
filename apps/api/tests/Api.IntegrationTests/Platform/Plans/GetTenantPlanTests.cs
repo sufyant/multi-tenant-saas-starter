@@ -8,6 +8,9 @@ namespace Api.IntegrationTests.Platform.Plans;
 // effective value and what the tenant has that the key counts, from its summary.
 public sealed class GetTenantPlanTests(Database database) : IAsyncLifetime
 {
+    // The template's entitlement keys. A product's keys are in the answer too, and its own tests check them (X4, X11).
+    private static readonly string[] TemplateKeys = ["audit.retention.days", "members.max", "roles.custom", "roles.custom.max"];
+
     private readonly TestData _testData = new(database);
 
     private ApiFactory _api = null!;
@@ -58,7 +61,7 @@ public sealed class GetTenantPlanTests(Database database) : IAsyncLifetime
         var plan = await admin.TenantPlanAsync(tenant.Id);
 
         plan.GetProperty("plan").GetProperty("id").GetGuid().ShouldBe(SeedPlans.Business);
-        plan.GetProperty("entitlements").EnumerateArray().Select(entry => entry.GetProperty("key").GetString()).ShouldBe(["audit.retention.days", "members.max", "roles.custom", "roles.custom.max"]);
+        plan.GetProperty("entitlements").EnumerateArray().Select(entry => entry.GetProperty("key").GetString()).Where(key => TemplateKeys.Contains(key)).ShouldBe(TemplateKeys);
         var limit = PlanRequests.EntitlementOf(plan, "roles.custom.max");
         (limit.GetProperty("isFeature").GetBoolean(), limit.GetProperty("planValue").GetProperty("maximum").GetInt32(), limit.GetProperty("count").GetInt32())
             .ShouldBe((false, 20, 1));

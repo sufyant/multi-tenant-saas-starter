@@ -768,6 +768,7 @@ Parts:
 
 - As built, part 1: the product's rows of three architecture tests (`ProductArchitectureRows`, X9): its Infrastructure packages, its messages that call an external service, and its 201 answers with `Location`. The terms gate's test sends each endpoint a body of a type that it accepts, because routing answers 415 before the gate. The OpenAPI document gives a nullable enum of the default converter as null or the enum, as it gives one of a custom converter, so `NameEnumMembers` no longer fails on it.
 - As built, part 2: the product's packages and settings (X10): `ProductPackages.props`, `docs/product-licenses.md`, `docs/product-configuration.md` and `appsettings.Product.Example.json`, which `LicenseTests` and `ConfigurationDocumentTests` read with the template's files. The retry of a form with an idempotency key is documented: the hash is of the body's bytes, boundary included, so a client sends the same bytes again.
+- As built, part 3: the product's rows of the integration tests (`ProductIntegrationRows`, X11): its lists and the values a tenant needs to read them, its schemas, its forced tables, policies and privileges, and its permissions of the Owner, the Admin and the Member. A test of a tenant's entitlements and usage compares the template's keys only. The example job runs these tests. A slow runner sets the repository variable `API_TESTS_TRACKING_TIMEOUT_SECONDS` (30 seconds without it).
 
 ## 10. Step 42: Observability
 

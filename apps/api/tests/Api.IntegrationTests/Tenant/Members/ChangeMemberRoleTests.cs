@@ -399,7 +399,8 @@ public sealed class ChangeMemberRoleTests(Database database) : IAsyncLifetime
     public async Task ChangeMemberRole_RolesTheActorHoldsExactly_ChangesIt()
     {
         var tenant = await _testData.AddTenantAsync();
-        var lead = await _testData.AddCustomRoleAsync(tenant.Id, "Lead", "tenant.members.update", "tenant.roles.read", "tenant.members.read", "tenant.profile.read");
+        var lead = await _testData.AddCustomRoleAsync(
+            tenant.Id, "Lead", ["tenant.members.update", "tenant.roles.read", "tenant.members.read", "tenant.profile.read", .. ProductIntegrationRows.MemberPermissions]);
         var actor = await _testData.AddMemberWithRoleAsync(tenant.Id, lead);
         var member = await _testData.UserIdOfAsync(await _testData.AddMemberAsync(tenant.Id));
 

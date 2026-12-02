@@ -26,8 +26,9 @@ public sealed class MigratedSchemaTests(Database database)
             """,
             migrated);
 
-        tables.ShouldBe(
-            """
+        tables.ShouldNotBeNull().Split('\n').ShouldBe(
+            [
+                .. """
             audit.entries: forced
             audit.platform_entries: forced
             audit.tenant_retentions: forced
@@ -46,7 +47,10 @@ public sealed class MigratedSchemaTests(Database database)
             control_plane.verification_codes: forced
             notifications.email_deliveries: forced
             notifications.notifications: forced
-            """);
+            """.Split('\n'),
+                .. ProductIntegrationRows.ForcedTables,
+            ],
+            ignoreOrder: true);
     }
 
     // R1, R11: each policy with its command, its roles, and the rows it lets a transaction read and write.
@@ -58,13 +62,15 @@ public sealed class MigratedSchemaTests(Database database)
         var policies = await database.ScalarAsSuperuserAsync<string>(
             """
             SELECT string_agg(format('%s.%s %s: %s %s %s USING %s WITH CHECK %s', schemaname, tablename, policyname, permissive, cmd, roles,
-                coalesce(qual, '-'), coalesce(with_check, '-')), E'\n' ORDER BY schemaname, tablename, policyname)
+                regexp_replace(coalesce(qual, '-'), '\s+', ' ', 'g'), regexp_replace(coalesce(with_check, '-'), '\s+', ' ', 'g')),
+                E'\n' ORDER BY schemaname, tablename, policyname)
             FROM pg_policies
             """,
             migrated);
 
-        policies.ShouldBe(
-            """
+        policies.ShouldNotBeNull().Split('\n').ShouldBe(
+            [
+                .. """
             audit.entries own_actions: PERMISSIVE SELECT {api_application} USING (actor_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid) WITH CHECK -
             audit.entries tenant_isolation: PERMISSIVE ALL {public} USING (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) WITH CHECK (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)
             audit.platform_entries owner_delete: PERMISSIVE DELETE {api_owner} USING (occurred_at < (now() - '30 days'::interval)) WITH CHECK -
@@ -81,9 +87,7 @@ public sealed class MigratedSchemaTests(Database database)
             control_plane.memberships tenant_isolation: PERMISSIVE ALL {public} USING (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) WITH CHECK (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)
             control_plane.meter_usages tenant_isolation: PERMISSIVE ALL {public} USING (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) WITH CHECK (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)
             control_plane.role_permissions tenant_isolation: PERMISSIVE ALL {public} USING (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) WITH CHECK (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)
-            control_plane.roles own_roles: PERMISSIVE SELECT {public} USING (EXISTS ( SELECT
-               FROM control_plane.memberships
-              WHERE ((memberships.tenant_id = roles.tenant_id) AND (memberships.role_id = roles.id) AND (memberships.user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid)))) WITH CHECK -
+            control_plane.roles own_roles: PERMISSIVE SELECT {public} USING (EXISTS ( SELECT FROM control_plane.memberships WHERE ((memberships.tenant_id = roles.tenant_id) AND (memberships.role_id = roles.id) AND (memberships.user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid)))) WITH CHECK -
             control_plane.roles tenant_isolation: PERMISSIVE ALL {public} USING (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) WITH CHECK (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)
             control_plane.spending_caps tenant_isolation: PERMISSIVE ALL {public} USING (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) WITH CHECK (tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)
             control_plane.stored_files own_files: PERMISSIVE ALL {api_application} USING (user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid) WITH CHECK (user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid)
@@ -93,7 +97,10 @@ public sealed class MigratedSchemaTests(Database database)
             notifications.notifications own_notifications: PERMISSIVE ALL {api_application} USING (user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid) WITH CHECK (user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid)
             notifications.notifications owner_delete: PERMISSIVE DELETE {api_owner} USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (created_at < (now() - '1 day'::interval))) WITH CHECK -
             notifications.notifications owner_read: PERMISSIVE SELECT {api_owner} USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (created_at < (now() - '1 day'::interval))) WITH CHECK -
-            """);
+            """.Split('\n'),
+                .. ProductIntegrationRows.Policies,
+            ],
+            ignoreOrder: true);
     }
 
     // R2, R7, R14, K3, U8: every privilege that the application role holds, on schemas, tables, functions and the tables to come. It holds
@@ -129,8 +136,9 @@ public sealed class MigratedSchemaTests(Database database)
             """,
             migrated);
 
-        privileges.ShouldBe(
-            """
+        privileges.ShouldNotBeNull().Split('\n').ShouldBe(
+            [
+                .. """
             default for tables in api: DELETE, INSERT, SELECT, UPDATE
             default for tables in audit: INSERT, SELECT
             default for tables in control_plane: DELETE, INSERT, SELECT, UPDATE
@@ -190,7 +198,10 @@ public sealed class MigratedSchemaTests(Database database)
             table notifications.__ef_migrations_history: SELECT
             table notifications.email_deliveries: DELETE, INSERT, SELECT, UPDATE
             table notifications.notifications: DELETE, INSERT, SELECT, UPDATE
-            """);
+            """.Split('\n'),
+                .. ProductIntegrationRows.Privileges,
+            ],
+            ignoreOrder: true);
     }
 
     // A3: the key that keeps a finished invitation when its custom role is deleted, and the index that keeps a role's name unique in its
