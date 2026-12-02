@@ -153,5 +153,17 @@ public sealed class PersonalDataFilterTests
         tags.ShouldBe([new("exception.message", filtered), new("exception.stacktrace", $"System.InvalidOperationException: {filtered}")]);
     }
 
+    // A caller of Activity.AddException may give the message itself, and AddException then keeps it.
+    [Theory]
+    [MemberData(nameof(Texts))]
+    public void Filter_ExceptionRecordedWithGivenValues_ReplacesAddressesAndTokens(string text, string filtered)
+    {
+        var tags = new TagList { { "exception.message", text }, { "attempt", 3 } };
+
+        PersonalDataFilter.Record(new InvalidOperationException("unused"), ref tags);
+
+        tags.ShouldBe([new("exception.message", filtered), new("attempt", 3), new("exception.stacktrace", "System.InvalidOperationException: unused")]);
+    }
+
     private static string Encoded(string text) => System.Buffers.Text.Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(text));
 }
