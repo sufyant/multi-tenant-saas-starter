@@ -6,6 +6,11 @@
       { "name": "platform", "platform": "next_js_errors" }
     ]
   },
+  "telemetry": {
+    "sources": [
+      { "name": "api", "platform": "open_telemetry", "data_region": "europe" }
+    ]
+  },
   "uptime": {
     "defaults": {
       "check_frequency": 180,

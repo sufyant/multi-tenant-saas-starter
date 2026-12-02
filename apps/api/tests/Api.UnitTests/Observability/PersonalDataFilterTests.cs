@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Api.Observability;
 using Sentry;
 using Sentry.Protocol;
@@ -121,6 +122,47 @@ public sealed class PersonalDataFilterTests
         result.Message.ShouldBe(filtered);
         result.Data.ShouldBe(new Dictionary<string, string> { ["value"] = filtered });
         (result.Type, result.Category, result.Level).ShouldBe(("default", "Category", BreadcrumbLevel.Info));
+    }
+
+    // Section 7, "Telemetry": a span leaves the process over OTLP. Its string values and its status text lose their addresses and tokens.
+    [Theory]
+    [MemberData(nameof(Texts))]
+    public void Filter_Span_ReplacesAddressesAndTokens(string text, string filtered)
+    {
+        using var span = new Activity("span").Start();
+        span.SetTag("note", text);
+        span.SetTag("attempt", 3);
+        span.SetStatus(ActivityStatusCode.Error, text);
+
+        PersonalDataFilter.Apply(span);
+
+        span.GetTagItem("note").ShouldBe(filtered);
+        span.GetTagItem("attempt").ShouldBe(3);
+        (span.Status, span.StatusDescription).ShouldBe((ActivityStatusCode.Error, filtered));
+    }
+
+    // The values of an exception's event, before the event is added: Activity.AddException keeps a message and a stack trace it is given.
+    [Theory]
+    [MemberData(nameof(Texts))]
+    public void Filter_ExceptionRecorded_GivesTheFilteredMessageAndStackTrace(string text, string filtered)
+    {
+        var tags = new TagList();
+
+        PersonalDataFilter.Record(new InvalidOperationException(text), ref tags);
+
+        tags.ShouldBe([new("exception.message", filtered), new("exception.stacktrace", $"System.InvalidOperationException: {filtered}")]);
+    }
+
+    // A caller of Activity.AddException may give the message itself, and AddException then keeps it.
+    [Theory]
+    [MemberData(nameof(Texts))]
+    public void Filter_ExceptionRecordedWithGivenValues_ReplacesAddressesAndTokens(string text, string filtered)
+    {
+        var tags = new TagList { { "exception.message", text }, { "attempt", 3 } };
+
+        PersonalDataFilter.Record(new InvalidOperationException("unused"), ref tags);
+
+        tags.ShouldBe([new("exception.message", filtered), new("attempt", 3), new("exception.stacktrace", "System.InvalidOperationException: unused")]);
     }
 
     private static string Encoded(string text) => System.Buffers.Text.Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(text));

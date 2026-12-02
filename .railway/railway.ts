@@ -64,6 +64,12 @@ import web from "./web.json" with { type: "json" };
 // endpoint names the account by the shared variable CLOUDFLARE_ACCOUNT_ID. The two keys are a token scoped to the bucket, shared
 // variables that the maintainer enters by hand.
 //
+// Telemetry (step 42): OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS are shared variables, the second one sealed: the
+// ingesting host of the environment's Telemetry source in Better Stack, and its token as an Authorization header
+// (.betterstack/README.md). They are the OpenTelemetry SDK's own names, so a product points them at another backend with no code
+// change. A missing shared variable gives an empty value, and an empty endpoint turns the export off. The protocol and the sampler
+// are values of this file, below.
+//
 // Billing (step 40): the two Stripe keys are shared variables, sealed, that the maintainer enters by hand once a product turns
 // billing on. While billing is off the API reads neither, and a missing shared variable gives an empty value.
 //
@@ -84,6 +90,8 @@ const sharedVariables = [
   "Host__Storage__SecretAccessKey",
   "Billing__Stripe__SecretKey",
   "Billing__Stripe__WebhookSecret",
+  "OTEL_EXPORTER_OTLP_ENDPOINT",
+  "OTEL_EXPORTER_OTLP_HEADERS",
 ];
 
 // ASP.NET Core's name of each environment, capitalised as its standard names are, so that a file such as
@@ -178,6 +186,12 @@ export default defineRailway((ctx) => {
         Billing__Payments__Enabled: "false",
         Billing__Payments__WebUrl:
           ctx.shared.Host__Authentication__AuthorizedParties__0,
+        // Telemetry (step 42): Better Stack takes OTLP over HTTP with protobuf, and the SDK's default is gRPC (Better Stack docs,
+        // "OpenTelemetry"). The sampler keeps the decision of a caller that sent a traceparent, and keeps every trace that starts here
+        // (apps/api/docs/configuration.md). A product lowers the ratio when its traces near its plan's volume.
+        OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf",
+        OTEL_TRACES_SAMPLER: "parentbased_traceidratio",
+        OTEL_TRACES_SAMPLER_ARG: "1.0",
         ...own,
       },
     });
