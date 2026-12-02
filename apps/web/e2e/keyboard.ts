@@ -12,7 +12,7 @@ export type Stop = {
 
 /**
  * Presses the key until the focus leaves the page or the count ends, and gives each stop. The loop lives here, because a test
- * body has none (F37's tests, "How we test").
+ * body has none (docs/frontend/AGENTS.md, "How we test").
  */
 export async function stopsOf(
   page: Page,

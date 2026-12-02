@@ -1,5 +1,5 @@
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { localeCookie } from "@repo/ui/lib/locale";
 import { mockPlatform } from "./api";
 import { expectAccessible } from "./axe";
@@ -9,9 +9,12 @@ import { lossOf, regionsOf, stopsOf, textSpacing } from "./keyboard";
 // order (2.4.3), a dialog that keeps the focus (2.1.2, 2.4.3), the focus under the sticky top bar (2.4.11), reflow at 320 CSS
 // pixels (1.4.10) and text spacing (1.4.12).
 
+/** A page and what shows once its content has loaded. */
+type Shown = { path: string; ready: (main: Locator) => Locator };
+
 const open = async (
   page: Page,
-  path: string,
+  path: Shown,
   size: { width: number; height: number },
 ) => {
   await setupClerkTestingToken({ page });
@@ -22,18 +25,32 @@ const open = async (
       { name: localeCookie, value: "en", url: test.info().project.use.baseURL },
     ]);
   await mockPlatform(page);
-  await page.goto(path);
-  await page.getByRole("main").getByRole("heading").first().waitFor();
+  await page.goto(path.path);
+  // The page's own content, not its skeleton: the heading shows while the list still loads.
+  await path
+    .ready(page.getByRole("main"))
+    .filter({ visible: true })
+    .first()
+    .waitFor();
 };
 
 const desktop = { width: 1280, height: 800 };
 
 // The lists of the main menu. Each has its own content, so each is checked.
 const pages = {
-  organisations: "/",
-  users: "/users",
-  plans: "/plans",
-} as const;
+  organisations: {
+    path: "/",
+    ready: (main) => main.getByText("Northwind Traders"),
+  },
+  users: {
+    path: "/users",
+    ready: (main) => main.getByText("Ayşe Yılmaz"),
+  },
+  plans: {
+    path: "/plans",
+    ready: (main) => main.getByText("Pro", { exact: true }),
+  },
+} satisfies Record<string, Shown>;
 
 test("Keyboard_ShellTab_VisitsTheMenuThenTheMainOnce", async ({ page }) => {
   await open(page, pages.organisations, desktop);
@@ -45,6 +62,7 @@ test("Keyboard_ShellTab_VisitsTheMenuThenTheMainOnce", async ({ page }) => {
   expect(menu.map((stop) => stop.top)).toEqual(
     menu.map((stop) => stop.top).toSorted((a, b) => a - b),
   );
+  await expectAccessible(page);
 });
 
 test("Keyboard_Dialog_KeepsTheFocusInsideAndGivesItBackOnClose", async ({
@@ -65,6 +83,7 @@ test("Keyboard_Dialog_KeepsTheFocusInsideAndGivesItBackOnClose", async ({
   expect(regionsOf(stops)).toEqual(["dialog"]);
   await expect(page.getByRole("alertdialog")).toBeHidden();
   await expect(create).toBeFocused();
+  await expectAccessible(page);
 });
 
 // A short phone, so the list scrolls under the top bar. Shift+Tab scrolls each stop to the top edge, where the bar would cover
@@ -84,6 +103,7 @@ test("FocusNotObscured_PhoneTabBothWays_KeepsEachStopBelowTheTopBar", async ({
   expect(back.length).toBeGreaterThan(5);
   expect(forward.filter((stop) => stop.hidden)).toEqual([]);
   expect(back.filter((stop) => stop.hidden)).toEqual([]);
+  await expectAccessible(page);
 });
 
 for (const [name, path] of Object.entries(pages)) {
@@ -99,5 +119,6 @@ for (const [name, path] of Object.entries(pages)) {
     await page.addStyleTag({ content: textSpacing });
 
     expect(await lossOf(page)).toEqual({ sideways: false, cut: [] });
+    await expectAccessible(page);
   });
 }
