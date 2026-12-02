@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useId, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { usePhone } from "../../lib/use-phone";
 import { cn } from "../../lib/utils";
 import { Button } from "../button";
@@ -105,6 +105,24 @@ export function Dialog({
 }: DialogProps) {
   const [typed, setTyped] = useState("");
   const fieldId = useId();
+  // A page that mounts the dialog open and unmounts it to close it skips Base UI's close, which gives the focus back. The
+  // dialog keeps the element that had the focus as it mounted, and gives the focus back to it when nothing holds it (WCAG
+  // 2.4.3). Read during the first render, before Base UI moves the focus into the dialog.
+  const [opener] = useState(() =>
+    open && typeof document !== "undefined" ? document.activeElement : null,
+  );
+  useEffect(
+    () => () => {
+      requestAnimationFrame(() => {
+        const lost =
+          document.activeElement === null ||
+          document.activeElement === document.body;
+        if (lost && opener instanceof HTMLElement && opener.isConnected)
+          opener.focus();
+      });
+    },
+    [opener],
+  );
   const [kind, kindRef] = useKind();
   const phone = usePhone();
   const blocked =

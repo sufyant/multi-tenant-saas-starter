@@ -197,6 +197,28 @@ describe("MembersPage", () => {
     ).not.toHaveAttribute("aria-disabled");
   });
 
+  // WCAG 2.4.3: closing the dialog gives the focus back to the button that opened it (e2e/accessibility.spec.ts).
+  it("MembersPage_InviteClosedWithEscape_GivesTheFocusBackToItsButton", async () => {
+    server.use(...tenantAnswers(BuiltInRole.Owner), membersAnswer());
+    const user = userEvent.setup();
+    renderInTenant(<MembersPage />);
+    const invite = await screen.findByRole("button", { name: "Invite member" });
+
+    invite.focus();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("alertdialog", { name: "Invite member" });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Invite member" }),
+      ).toHaveFocus(),
+    );
+  });
+
   // The command menu's "Invite member" (F28): the page opens the dialog once and drops the parameter from the address.
   it("MembersPage_InviteInTheAddress_OpensTheInviteDialogOnce", async () => {
     server.use(...tenantAnswers(BuiltInRole.Owner), membersAnswer());
