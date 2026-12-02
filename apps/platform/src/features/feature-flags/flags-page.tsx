@@ -105,7 +105,7 @@ export function FlagsPage() {
         <span className="flex min-w-0 items-center gap-2">
           <Link
             href={featureFlagPage(flag.key)}
-            className="truncate hover:underline"
+            className="inline-block max-w-full truncate align-top hover:underline"
           >
             <bdi dir="ltr">{flag.key}</bdi>
           </Link>
