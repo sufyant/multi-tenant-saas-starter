@@ -6,6 +6,8 @@ Every setting the API reads. Configuration comes from environment variables (sec
 
 Each process checks its settings when it starts. If a required setting is missing or wrong, it stops and names the key. `ConfigurationDocumentTests` fails when a key the code binds has no row here, when `appsettings.Example.json` and this table list different keys, or when a default here differs from the code or from `appsettings.json`.
 
+A key that only a product's modules bind has its row in `product-configuration.md` (X10).
+
 "Required" means the process does not start without it. **Development** marks what `ASPNETCORE_ENVIRONMENT=Development` relaxes.
 
 | Key | Required | Default | What it does |
