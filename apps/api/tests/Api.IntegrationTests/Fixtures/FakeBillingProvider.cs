@@ -16,6 +16,9 @@ internal sealed class FakeBillingProvider : IBillingProvider
 
     private readonly ConcurrentDictionary<Guid, CheckoutPage> _pages = new();
 
+    // The idempotency keys of the extras that were charged.
+    private readonly ConcurrentDictionary<(Guid TenantId, string MeterKey, DateOnly Period), bool> _extraKeys = new();
+
     private Func<Task>? _whileOpening;
 
     public static Uri PortalLink { get; } = new("https://billing.stripe.test/p/session/bps_test_1");
@@ -57,7 +60,8 @@ internal sealed class FakeBillingProvider : IBillingProvider
     // Each move of a subscription to the Prices of a plan's new amounts, its base fee and its fee per person (B13).
     public ConcurrentQueue<(string SubscriptionId, long BaseAmount, long PerPersonAmount)> PriceMoves { get; } = [];
 
-    // Each month's extra of a meter that the next invoice charges (E11).
+    // Each month's extra of a meter that the next invoice charges (E11). Stripe takes a call again with the same idempotency key, the
+    // charge's tenant, meter and month, as the first one (StripeBillingProvider), so the fake keeps the first charge of each key.
     public ConcurrentQueue<ExtraCharge> Extras { get; } = [];
 
     // The prorated amount of a preview, and whether the card pays a move at once.
@@ -78,7 +82,11 @@ internal sealed class FakeBillingProvider : IBillingProvider
 
     public Task AddExtraAsync(ExtraCharge charge, CancellationToken cancellationToken)
     {
-        Extras.Enqueue(charge);
+        if (_extraKeys.TryAdd((charge.TenantId, charge.MeterKey, charge.Period), true))
+        {
+            Extras.Enqueue(charge);
+        }
+
         return Task.CompletedTask;
     }
 
