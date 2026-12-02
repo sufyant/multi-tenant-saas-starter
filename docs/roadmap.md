@@ -18,7 +18,7 @@ This document is the plan of the template's steps. Linear no longer tracks them.
 | 40 | Billing | done |
 | 41 | Extension points | done |
 | 42 | Observability | done |
-| 43 | Accessibility and end-to-end tests | todo |
+| 43 | Accessibility and end-to-end tests | in progress |
 | 44 | Marketing site | todo |
 | 45 | Mobile app | todo |
 | 46 | Environments and infrastructure | todo |
@@ -800,10 +800,25 @@ Parts:
 
 ## 11. Step 43: Accessibility and end-to-end tests
 
-Status: todo.
+Status: in progress.
 
 - A WCAG 2.2 AA review.
 - End-to-end coverage of the critical journeys.
+
+Decided points:
+
+- No screen: the step has no Figma frame. A fix of a screen keeps its frame.
+- axe checks what a machine can check (F37). A review of each WCAG 2.2 AA criterion covers the rest: each criterion gets a result, the screens it applies to, and the test or the reason that proves it (`docs/frontend/accessibility.md`). Technical; decided in the thread on 2026-12-02.
+- A critical journey is one that a tenant cannot do without, or that loses data or money when it breaks: sign-up, sign-in, create an organisation, invite and accept, change a role, the plan and billing, export the data, delete the account, and the platform's create, suspend, close and reopen of an organisation. The thread's choice, not the maintainer's decision.
+- Besides the journeys with the mocked API, three journeys run with the real API, its database and the fake billing provider in a CI job of their own: sign-up, create an organisation, invite and accept; a plan change; the account deletion. A repository variable turns the job on, and a product repository has it off unless it sets the variable, because the job costs about 10 minutes of Actions per pull request. A default of the coordinator thread on 2026-12-02, not the maintainer's decision: the maintainer can reverse it. The rejected options are in `docs/decisions.md`, section 4.
+
+Parts:
+
+43a-review: the WCAG 2.2 AA review. axe on each screen and state that no page test scans yet: in the web app, sign-up, create an organisation, the deleted account, Billing, the plans, Usage and the SSO callback; in the platform app, a system admin's page and the SSO callback. Keyboard tests: the order of Tab through the shell, and a dialog that keeps the focus and gives it back when it closes. Focus not obscured (2.4.11) under the sticky top bar. Reflow at 320 CSS pixels (1.4.10) and text spacing (1.4.12). The review document with the result of each criterion.
+
+43b-journeys: the critical journeys that no page test walks, with the mocked API of `e2e/api.ts`: sign-up, create an organisation, the plan, checkout and trial, the data export, the account deletion, and the platform's reopen.
+
+43c-full-stack: the CI job of the three journeys with the real API: the API and PostgreSQL in containers, the two apps against the API, Clerk's development instance as in the page tests, and the fake billing provider. `docs/github-settings.md` names its repository variable.
 
 ## 12. Step 44: Marketing site
 

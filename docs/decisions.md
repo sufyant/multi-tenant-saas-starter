@@ -91,3 +91,5 @@ Do not offer these again. Where an architecture rule or a roadmap step already h
 | 2026-11-25 | The host and the generators find a product's modules and keys by a scan of `Modules/` | Section 2, the two lists of step 41: a scan hides what is registered and is hard to debug. |
 | 2026-11-25 | A product adds its extensions to the template's own files | Section 2, the two lists of step 41: each merge of the template would conflict. |
 | 2026-11-25 | The example business module ships in the apps, and a product deletes it | Section 2, the example module of step 41. |
+| 2026-12-02 | Step 43: every critical journey only with the mocked API (option A) | A broken contract between a screen and the API would then show only in the generated client's checks. The coordinator thread's default, which the maintainer can reverse (`docs/roadmap.md`, step 43). |
+| 2026-12-02 | Step 43: every critical journey with the real API and a database (option C) | About 25 more minutes of CI per pull request, and more tests that fail by timing. The coordinator thread's default, which the maintainer can reverse (`docs/roadmap.md`, step 43). |
