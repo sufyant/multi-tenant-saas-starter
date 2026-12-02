@@ -728,7 +728,7 @@ The API's logs, metrics and traces reach the telemetry backend over OTLP. The ba
 3. The filters run only on a host that exports. A test's own processor reads the logs as the code wrote them (`TraceIdTests`).
 4. A trace keeps the decision of its caller. The deployed sampler is `parentbased_traceidratio` with the ratio `1.0`: a request with a `traceparent` keeps its caller's decision, and every trace that starts in the API is kept. A product lowers the ratio when its traces near its plan's volume.
 
-`TelemetryExportTests` checks the export, rule 2 and rule 4 with an OTLP collector of no real backend (`OtlpReceiver`): a log, a metric and a span leave the host with the configured header, and no address or token is in their bodies. The deployed sampler keeps the trace of a sampled caller and drops a new trace at the ratio 0. `TraceIdTests` reads the logs of a host without an endpoint as the code wrote them (rule 3). `PersonalDataFilterTests` and `PersonalDataSpanProcessorTests` check the filter.
+`TelemetryExportTests` checks the export and rule 2 with an OTLP collector of no real backend (`OtlpReceiver`): a log, a metric and a span leave the host with the configured header, and no address or token is in their bodies. `TraceIdTests` reads the logs of a host without an endpoint as the code wrote them (rule 3). `PersonalDataFilterTests` and `PersonalDataSpanProcessorTests` check the filter. No test checks the sampler: in a full test run, a listener of another host records a span that the sampler drops, and the span reaches the exporter.
 
 ### Heartbeat
 
