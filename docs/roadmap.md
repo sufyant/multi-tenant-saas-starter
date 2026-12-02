@@ -793,6 +793,8 @@ Parts:
 
 42c-alerts: the three alerts of the decided points, as code where Better Stack's API manages them, and as manual steps of `docs/deployment.md`, section 16, where it does not.
 
+- As built: the three alerts in `.betterstack/config.json` (`telemetry.alerts`), each on an exploration of the same name that holds its SQL, planned and applied by `scripts/betterstack/config.sh`. Better Stack's API manages both, so no step is manual. The thresholds: more than 5 % of answers 5xx, a p95 answer time above 2 seconds, and a p95 message wait (`wolverine-effective-time`) above 5 minutes, each over 10 minutes and for 5 minutes (`docs/deployment.md`, section 16). The thread's choices, not the maintainer's decisions. The SQL is checked against the first data (`.betterstack/README.md`, "Decisions").
+
 ## 11. Step 43: Accessibility and end-to-end tests
 
 Status: todo.
