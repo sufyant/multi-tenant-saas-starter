@@ -324,7 +324,9 @@ export function AppShell({
         )}
 
         <div className="flex min-w-0 flex-1 flex-col tablet:py-2 tablet:pe-2">
-          <div className="flex min-w-0 flex-1 flex-col bg-card tablet:overflow-clip tablet:rounded-lg tablet:border tablet:border-border tablet:shadow-md">
+          {/* On a phone the focus never hides under the sticky top bar (WCAG 2.4.11): scrolling to an item keeps the strip's and
+              the bar's height clear above it. */}
+          <div className="flex min-w-0 flex-1 flex-col bg-card max-tablet:**:scroll-mt-[calc(var(--strip-height)+52px)] tablet:overflow-clip tablet:rounded-lg tablet:border tablet:border-border tablet:shadow-md">
             {phone && (
               <header className="sticky top-(--strip-height) z-sticky flex h-[52px] shrink-0 items-center gap-1 border-b border-border bg-card px-1">
                 <Button
