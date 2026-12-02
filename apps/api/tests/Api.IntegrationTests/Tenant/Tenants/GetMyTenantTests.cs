@@ -11,9 +11,32 @@ namespace Api.IntegrationTests.Tenant.Tenants;
 // door as every tenant route does.
 public sealed class GetMyTenantTests(Database database) : IAsyncLifetime
 {
+    // The template's entitlement keys. A product's keys have their values in each plan too, and its own tests check them (X4).
+    private static readonly string[] TemplateKeys = ["audit.retention.days", "members.max", "roles.custom", "roles.custom.max"];
+
     private readonly TestData _testData = new(database);
 
     private ApiFactory _api = null!;
+
+    // The permissions of each built-in role: the template's, then the product's (X2, X11).
+    public static TheoryData<string, string[]> BuiltInRolePermissions => new(
+    [
+        ("Owner",
+        [
+            Permissions.TenantAuditRead, Permissions.TenantBillingManage, Permissions.TenantInvitationsCreate, Permissions.TenantInvitationsDelete, Permissions.TenantInvitationsRead,
+            Permissions.TenantMembersDelete, Permissions.TenantMembersRead, Permissions.TenantMembersUpdate, Permissions.TenantOwnersManage,
+            Permissions.TenantProfileRead, Permissions.TenantRolesCreate, Permissions.TenantRolesDelete, Permissions.TenantRolesRead,
+            Permissions.TenantRolesUpdate, .. ProductIntegrationRows.OwnerPermissions,
+        ]),
+        ("Admin",
+        [
+            Permissions.TenantAuditRead, Permissions.TenantInvitationsCreate, Permissions.TenantInvitationsDelete, Permissions.TenantInvitationsRead,
+            Permissions.TenantMembersDelete, Permissions.TenantMembersRead, Permissions.TenantMembersUpdate, Permissions.TenantProfileRead,
+            Permissions.TenantRolesRead, .. ProductIntegrationRows.AdminPermissions,
+        ]),
+        ("Member", [Permissions.TenantMembersRead, Permissions.TenantProfileRead, .. ProductIntegrationRows.MemberPermissions]),
+        ("BillingManager", [Permissions.TenantBillingManage, Permissions.TenantMembersRead, Permissions.TenantProfileRead]),
+    ]);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -79,8 +102,8 @@ public sealed class GetMyTenantTests(Database database) : IAsyncLifetime
         var found = await _api.CreateClient(member).GetFromJsonAsync<JsonElement>($"/v1/tenants/{tenant.Id}", Cancellation);
 
         found.GetProperty("planName").GetString().ShouldBe("Business");
-        found.GetProperty("entitlements").GetRawText().ShouldBe("""{"audit.retention.days":365,"members.max":50,"roles.custom":true,"roles.custom.max":20}""");
-        found.GetProperty("usage").GetRawText().ShouldBe("""{"audit.retention.days":0,"members.max":3,"roles.custom.max":1}""");
+        TemplateValuesOf(found.GetProperty("entitlements")).ShouldBe(["audit.retention.days: 365", "members.max: 50", "roles.custom: true", "roles.custom.max: 20"]);
+        TemplateValuesOf(found.GetProperty("usage")).ShouldBe(["audit.retention.days: 0", "members.max: 3", "roles.custom.max: 1"]);
     }
 
     // Step 40: members.max counts the seats, so a Billing manager and its pending invitation are left out of the count (frame 10.01).
@@ -111,28 +134,14 @@ public sealed class GetMyTenantTests(Database database) : IAsyncLifetime
         var found = await _api.CreateClient(member).GetFromJsonAsync<JsonElement>($"/v1/tenants/{tenant.Id}", Cancellation);
 
         found.GetProperty("planName").GetString().ShouldBe("Free");
-        found.GetProperty("entitlements").GetRawText().ShouldBe("""{"audit.retention.days":365,"members.max":12,"roles.custom":false,"roles.custom.max":0}""");
+        TemplateValuesOf(found.GetProperty("entitlements")).ShouldBe(["audit.retention.days: 365", "members.max: 12", "roles.custom: false", "roles.custom.max: 0"]);
     }
 
     // The list is the role's permissions in code (BuiltInRoles), in ordinal order: an Owner holds the tenant pool, an Admin all of it but
     // the Owners' own permission (K1), the management of roles and billing, a Member reads the members and the tenant, and a Billing
     // manager reads them too and manages billing (step 40).
     [Theory]
-    [InlineData("Owner", new[]
-    {
-        Permissions.TenantAuditRead, Permissions.TenantBillingManage, Permissions.TenantInvitationsCreate, Permissions.TenantInvitationsDelete, Permissions.TenantInvitationsRead,
-        Permissions.TenantMembersDelete, Permissions.TenantMembersRead, Permissions.TenantMembersUpdate, Permissions.TenantOwnersManage,
-        Permissions.TenantProfileRead, Permissions.TenantRolesCreate, Permissions.TenantRolesDelete, Permissions.TenantRolesRead,
-        Permissions.TenantRolesUpdate,
-    })]
-    [InlineData("Admin", new[]
-    {
-        Permissions.TenantAuditRead, Permissions.TenantInvitationsCreate, Permissions.TenantInvitationsDelete, Permissions.TenantInvitationsRead,
-        Permissions.TenantMembersDelete, Permissions.TenantMembersRead, Permissions.TenantMembersUpdate, Permissions.TenantProfileRead,
-        Permissions.TenantRolesRead,
-    })]
-    [InlineData("Member", new[] { Permissions.TenantMembersRead, Permissions.TenantProfileRead })]
-    [InlineData("BillingManager", new[] { Permissions.TenantBillingManage, Permissions.TenantMembersRead, Permissions.TenantProfileRead })]
+    [MemberData(nameof(BuiltInRolePermissions))]
     public async Task GetMyTenant_AMemberOfEveryBuiltInRole_ReturnsTheRolesPermissionsSorted(string role, string[] permissions)
     {
         var tenant = await _testData.AddTenantAsync();
@@ -140,7 +149,7 @@ public sealed class GetMyTenantTests(Database database) : IAsyncLifetime
 
         var found = await _api.CreateClient(member).GetFromJsonAsync<JsonElement>($"/v1/tenants/{tenant.Id}", Cancellation);
 
-        found.GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString()).ShouldBe(permissions);
+        found.GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString()).ShouldBe(permissions.Order(StringComparer.Ordinal));
     }
 
     // A3: a custom role's member gets that role's permissions, from its rows, and the door lets them in and keeps them out by them.
@@ -222,6 +231,10 @@ public sealed class GetMyTenantTests(Database database) : IAsyncLifetime
 
         found.GetProperty("billingEnabled").GetBoolean().ShouldBeTrue();
     }
+
+    // The values of the template's keys, by key, in the order of the answer.
+    private static IEnumerable<string> TemplateValuesOf(JsonElement values) =>
+        values.EnumerateObject().Where(value => TemplateKeys.Contains(value.Name)).Select(value => $"{value.Name}: {value.Value.GetRawText()}");
 
     // Step 40b: billing is on for this test alone, with its plans and Stripe's fake.
     private async Task<PayingTenants> BillingOnAsync()

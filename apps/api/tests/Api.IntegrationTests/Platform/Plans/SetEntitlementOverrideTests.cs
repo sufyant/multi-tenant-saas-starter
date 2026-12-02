@@ -92,7 +92,7 @@ public sealed class SetEntitlementOverrideTests(Database database) : IAsyncLifet
     }
 
     [Theory]
-    [InlineData("projects.max")]
+    [InlineData("unknown.key")]
     [InlineData("members.max")]
     public async Task SetEntitlementOverride_AKeyNotOnTheListOrAValueOfTheWrongKind_IsInvalidWithTheKey(string key)
     {

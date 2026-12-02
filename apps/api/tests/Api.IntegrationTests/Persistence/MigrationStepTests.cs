@@ -30,6 +30,9 @@ public sealed class MigrationStepTests(Database database)
     // The rows a later migration adds, left out in the same way: step 40's Billing manager role of each tenant.
     private const string LaterRowsLeftOut = "NOT (to_jsonb(row) @> '{\"built_in\": \"BillingManager\"}')";
 
+    // The schema of each module, in the order of the registration of its migrator: the template's, then the product's (X11).
+    private static readonly string[] Schemas = ["api", "control_plane", "notifications", "audit", "billing", .. ProductIntegrationRows.Schemas];
+
     // An application whose database was not migrated stops at once, says to run the migration step, and creates nothing on the way.
     [Fact]
     public async Task StartApplication_OnADatabaseNotMigrated_FailsSayingToMigrateAndMigratesNothing()
@@ -84,17 +87,9 @@ public sealed class MigrationStepTests(Database database)
         var again = await MigrateCommand.RunAsync(owner);
 
         first.ExitCode.ShouldBe(0, first.Output);
-        first.Output.ShouldContain("Migrated the control_plane schema:");
-        first.Output.ShouldContain("Migrated the audit schema:");
-        first.Output.ShouldContain("Migrated the notifications schema:");
-        first.Output.ShouldContain("Migrated the api schema:");
-        first.Output.ShouldContain("Migrated the billing schema:");
-        first.Output.ShouldContain("Migration finished: the schemas api, control_plane, notifications, audit, billing and the message storage in wolverine are up to date");
-        again.Output.ShouldContain("Migrated the control_plane schema: 0 migrations applied");
-        again.Output.ShouldContain("Migrated the audit schema: 0 migrations applied");
-        again.Output.ShouldContain("Migrated the notifications schema: 0 migrations applied");
-        again.Output.ShouldContain("Migrated the api schema: 0 migrations applied");
-        again.Output.ShouldContain("Migrated the billing schema: 0 migrations applied");
+        Schemas.ShouldAllBe(schema => first.Output.Contains($"Migrated the {schema} schema:"));
+        first.Output.ShouldContain($"Migration finished: the schemas {string.Join(", ", Schemas)} and the message storage in wolverine are up to date");
+        Schemas.ShouldAllBe(schema => again.Output.Contains($"Migrated the {schema} schema: 0 migrations applied"));
     }
 
     // The application role owns nothing the migration step creates, yet it can use all of it, the message storage included.

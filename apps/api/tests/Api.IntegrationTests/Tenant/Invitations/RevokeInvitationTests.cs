@@ -208,7 +208,8 @@ public sealed class RevokeInvitationTests(Database database) : IAsyncLifetime
     public async Task RevokeInvitation_OfARoleTheRevokerHoldsExactly_CancelsIt()
     {
         var tenant = await _testData.AddTenantAsync();
-        var recruiter = await _testData.AddCustomRoleAsync(tenant.Id, "Recruiter", "tenant.invitations.delete", "tenant.members.read", "tenant.profile.read");
+        var recruiter = await _testData.AddCustomRoleAsync(
+            tenant.Id, "Recruiter", ["tenant.invitations.delete", "tenant.members.read", "tenant.profile.read", .. ProductIntegrationRows.MemberPermissions]);
         var revoker = await _testData.AddMemberWithRoleAsync(tenant.Id, recruiter);
         var invitationId = await _testData.AddInvitationAsync(tenant.Id);
 

@@ -16,16 +16,18 @@ public sealed class ListParameterBindingTests(Database database) : IAsyncLifetim
 
     private JsonElement _document;
 
-    public static TheoryData<string, string> Lists => new()
-    {
-        { "ListTenants", "platform" },
-        { "ListPlans", "platform" },
-        { "ListUsers", "platform" },
-        { "ListMyTenants", "user" },
-        { "ListMembers", "member" },
-        { "ListInvitations", "member" },
-        { "ListRoles", "member" },
-    };
+    // The template's lists, then the product's (X11).
+    public static TheoryData<string, string> Lists => new(
+    [
+        ("ListTenants", "platform"),
+        ("ListPlans", "platform"),
+        ("ListUsers", "platform"),
+        ("ListMyTenants", "user"),
+        ("ListMembers", "member"),
+        ("ListInvitations", "member"),
+        ("ListRoles", "member"),
+        .. ProductIntegrationRows.Lists,
+    ]);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -81,7 +83,8 @@ public sealed class ListParameterBindingTests(Database database) : IAsyncLifetim
     private static JsonElement ValuesOf(JsonElement schema) =>
         schema.TryGetProperty("items", out var items) ? items : schema;
 
-    // A caller who may read the list: a system admin, a user, or a member of a new tenant.
+    // A caller who may read the list: a system admin, a user, or a member of a new tenant, which has the values that the product's lists
+    // need (X11).
     private async Task<(HttpClient Client, string Url)> CallerAsync(string caller, string path) => caller switch
     {
         "platform" => (_api.CreateClient(await _testData.AddSystemAdminAsync(), secondFactor: true), path),
@@ -92,6 +95,11 @@ public sealed class ListParameterBindingTests(Database database) : IAsyncLifetim
     private async Task<(HttpClient Client, string Url)> MemberOfANewTenantAsync(string path)
     {
         var tenant = await _testData.AddTenantAsync();
+        foreach (var (key, value) in ProductIntegrationRows.ListEntitlements)
+        {
+            await _testData.AddOverrideRowAsync(tenant.Id, key, value, expiresAt: null);
+        }
+
         var member = await _testData.AddMemberAsync(tenant.Id, role: "Owner");
         return (_api.CreateClient(member), path.Replace("{tenantId}", tenant.Id.ToString(), StringComparison.Ordinal));
     }
