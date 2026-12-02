@@ -15,9 +15,9 @@ internal static partial class TelemetryEndpoints
 
     public const string Address = "ali@northwind.example";
 
-    public const string AcceptLink = "https://app.test/invitations/accept?code=0b8f1c2e-6d4a-4f7b-9e3a-2c5d8e1f4a6b.Xq3mZ8vT1kR7nW2pL9sD4fG6hJ0aB5cE8yU1iO3tQ7w";
+    public const string AcceptLink = "https://app.test/invitations/accept?code=0b8f1c2e-6d4a-4f7b-9e3a-2c5d8e1f4a6b.the-secret-of-a-test-invitation";
 
-    public const string Secret = "Xq3mZ8vT1kR7nW2pL9sD4fG6hJ0aB5cE8yU1iO3tQ7w";
+    public const string Secret = "the-secret-of-a-test-invitation";
 
     public static void Map(RouteGroupBuilder v1) => v1.MapPost("/personal-data", Fail);
 
