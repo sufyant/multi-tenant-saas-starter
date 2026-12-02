@@ -107,6 +107,7 @@ internal static class TestEndpoints
         v1.MapGet("/ping", () => Results.Ok());
 
         ErrorEndpoints.Map(v1);
+        TelemetryEndpoints.Map(v1);
     }
 }
 
