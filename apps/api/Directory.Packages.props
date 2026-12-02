@@ -57,4 +57,6 @@
     <PackageVersion Include="Testcontainers.Redis" Version="4.16.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
   </ItemGroup>
+  <!-- X10: the product's package versions, in a file of its own. -->
+  <Import Project="ProductPackages.props" />
 </Project>

@@ -17,6 +17,7 @@ docs/
 **/appsettings.Development.json
 **/appsettings.*.local.json
 appsettings.Example.json
+appsettings.Product.Example.json
 Api.slnx
 dotnet-tools.json
 package.json
