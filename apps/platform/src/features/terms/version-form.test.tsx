@@ -224,15 +224,17 @@ describe("EditVersionPage", () => {
     ).toBeVisible();
   });
 
+  // The version's day is next year: the frame's 1 Dec 2026 is in the past from 2 Dec 2026, and the form refuses a past day.
   it("EditVersion_Save_SendsTheValuesAndOpensTheVersion", async () => {
     const bodies: unknown[] = [];
+    const later = { ...scheduled, effectiveDate: nextYear };
     server.use(
-      versionAnswer(scheduled),
+      versionAnswer(later),
       http.patch(
         `*/v1/platform/terms/versions/${scheduled.id}`,
         async ({ request }) => {
           bodies.push(await request.json());
-          return HttpResponse.json({ ...scheduled, summary: "Shorter." });
+          return HttpResponse.json({ ...later, summary: "Shorter." });
         },
       ),
     );
@@ -243,10 +245,12 @@ describe("EditVersionPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    await expectVisibleToast("Version from 1 Dec 2026 saved");
+    await expectVisibleToast(
+      `Version from 1 Dec ${new Date().getUTCFullYear() + 1} saved`,
+    );
     expect(bodies).toEqual([
       {
-        effectiveDate: scheduled.effectiveDate,
+        effectiveDate: nextYear,
         url: scheduled.url,
         summary: "Shorter.",
         requiresAcceptance: true,
