@@ -5,6 +5,7 @@ const sdk = vi.hoisted(() => ({
   init: vi.fn(),
   captureException: vi.fn(),
   captureRequestError: vi.fn(),
+  httpIntegration: vi.fn(() => ({ name: "Http" })),
 }));
 vi.mock("@sentry/nextjs", () => sdk);
 const tracing = vi.hoisted(() => ({ startTracing: vi.fn() }));
