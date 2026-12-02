@@ -84,5 +84,7 @@ export const browserOptions = (tracking: ErrorTracking): BrowserOptions => ({
 /** The server SDK's options: server components, route handlers and the proxy, which runs on Node.js. */
 export const serverOptions = (tracking: ErrorTracking): NodeOptions => ({
   ...common(tracking),
+  // The app's own tracer provider owns the spans (F67): the SDK registers none, so it neither takes Next.js's spans nor competes.
+  enableOpenTelemetrySetup: false,
   integrations: only(serverIntegrations),
 });

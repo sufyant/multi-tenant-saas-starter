@@ -210,6 +210,9 @@ export default defineRailway((ctx) => {
   // - APP_ENVIRONMENT: the Railway environment's name, staging or production, for the environment strip and the tab title.
   // - WEB_APP_URL: the web app's origin, for the platform's "Open the web app" and the web's organisation addresses. It is the
   //   origin the API trusts as the web app's authorized party, so the origin has one source, as for the API's notification links.
+  // - OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS: the API's two shared variables, so the server's traces go into the
+  //   environment's one Telemetry source with the API's spans, and a trace that crosses the BFF stays whole (F67). The app fixes its
+  //   protocol and its sampler in code, so it needs neither of the API's other two variables.
   const app = (settings: typeof web) =>
     service(settings.service, {
       replicas: { [region]: 1 },
@@ -224,6 +227,8 @@ export default defineRailway((ctx) => {
         ERROR_TRACKING_ENVIRONMENT: aspNetEnvironment.toLowerCase(),
         APP_ENVIRONMENT: aspNetEnvironment.toLowerCase(),
         WEB_APP_URL: ctx.shared.Host__Authentication__AuthorizedParties__0,
+        OTEL_EXPORTER_OTLP_ENDPOINT: ctx.shared.OTEL_EXPORTER_OTLP_ENDPOINT,
+        OTEL_EXPORTER_OTLP_HEADERS: ctx.shared.OTEL_EXPORTER_OTLP_HEADERS,
       },
     });
 
