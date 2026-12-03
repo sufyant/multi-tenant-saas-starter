@@ -108,6 +108,26 @@ describe("PersonalShell", () => {
     ).toBeInTheDocument();
   });
 
+  // A person who signed up has no name until they give one: the menu names them by their address, as the members list does.
+  it("PersonalShell_AccountMenuWithoutAName_NamesThePersonByTheirAddress", async () => {
+    server.use(
+      getGetMeMockHandler(
+        getGetMeResponseMock({
+          name: null,
+          email: "lena@northwind.io",
+          language: "en",
+        }),
+      ),
+      ...answers,
+    );
+
+    renderWithProviders(<PersonalShell>Content</PersonalShell>);
+
+    expect(
+      await screen.findByRole("button", { name: /lena@northwind\.io/ }),
+    ).toBeInTheDocument();
+  });
+
   it("PersonalShell_GetMeSaysSuspended_ShowsTheAccountsPage", async () => {
     server.use(
       http.get("*/v1/me", () => problem(403, ErrorCode.UserSuspended)),
