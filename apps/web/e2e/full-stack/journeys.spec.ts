@@ -92,9 +92,15 @@ test("ChangePlan_OwnerOnTheTrial_PaysForTeamAndComesBackOnTeam", async ({
   await page.getByRole("button", { name: "Pay" }).click();
 
   await expect(page).toHaveURL(`/${harbour.slug}/settings/billing`);
-  await expect(
-    page.getByText(/^Payment successful\. You.re on Team\.$/),
-  ).toBeVisible();
+  // The webhook answers at once and the worker applies the subscription after it (B4 to B6), so the toast may not name the plan yet,
+  // and the page shows Team once it reads the billing again.
+  await expect(page.getByText(/^Payment successful/)).toBeVisible();
+  await expect(async () => {
+    await page.reload();
+    await expect(
+      page.getByRole("main").getByText("Team", { exact: true }).first(),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
   await expectAccessible(page);
 });
 
