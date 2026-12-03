@@ -37,7 +37,7 @@ export async function createUser(email: string): Promise<string> {
   return id;
 }
 
-async function deleteUser(id: string): Promise<void> {
+export async function deleteUser(id: string): Promise<void> {
   const context = await request.newContext({
     extraHTTPHeaders: { Authorization: `Bearer ${secretKey()}` },
   });

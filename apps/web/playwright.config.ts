@@ -44,7 +44,11 @@ export default defineConfig({
     },
     {
       name: "signed-in",
-      testIgnore: /(global\.setup|global\.teardown|sign-in\.spec)\.ts/,
+      // The full-stack journeys run with their own configuration (playwright.full-stack.config.ts).
+      testIgnore: [
+        /(global\.setup|global\.teardown|sign-in\.spec)\.ts/,
+        /full-stack\//,
+      ],
       dependencies: ["setup"],
       use: {
         ...devices["Desktop Chrome"],
