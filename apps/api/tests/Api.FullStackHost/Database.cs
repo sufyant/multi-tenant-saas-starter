@@ -26,6 +26,7 @@ internal sealed class Database : IAsyncDisposable
         await _container.StartAsync();
         await RunBootstrapAsync();
         await MigrateAsync();
+        await PriceTheTeamPlanAsync();
     }
 
     public async ValueTask DisposeAsync() => await _container.DisposeAsync();
@@ -45,6 +46,20 @@ internal sealed class Database : IAsyncDisposable
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException($"bootstrap.sql failed: {result.Stderr}");
+        }
+    }
+
+    // The seeded plans cost nothing, and a free plan has no checkout (billing.plan_free), so Team gets the prices that a product's
+    // system admin would give it: 12.00 a person a month, 120.00 a year. The hosts start after this, so no cache holds the old prices.
+    private async Task PriceTheTeamPlanAsync()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionStringFor(DatabaseRoles.Owner));
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "UPDATE control_plane.plans SET per_person_monthly = 1200, per_person_yearly = 12000 WHERE name = 'Team'", connection);
+        if (await command.ExecuteNonQueryAsync() != 1)
+        {
+            throw new InvalidOperationException("The seeded plan Team was not found.");
         }
     }
 
