@@ -879,6 +879,7 @@ The test is written first. Tests run with real PostgreSQL. We do not fake our ow
 Unit test standard:
 
 - Each test kind is in its own project: .UnitTests, .IntegrationTests, .EndToEndTests and .ArchitectureTests (N9).
+- `tests/Api.FullStackHost` is not a test project. It is the program that starts the API for the web's full-stack journeys (`docs/roadmap.md`, step 43c): a web host and a worker host in one process (W5), PostgreSQL in a container, a fake billing provider and an email channel that keeps each email. It never goes into the image. Its name has no suffix of a test kind, so the architecture tests check it as a production project.
 - Each project carries a `TestClassification` trait.
 - The structure is Arrange, Act, Assert.
 - A test has no `if` and no loop.

@@ -191,6 +191,14 @@ The jobs `api` and `example-product` in `.github/workflows/ci.yml` pass a reposi
 | --- | --- | --- | --- |
 | `API_TESTS_TRACKING_TIMEOUT_SECONDS` | variable | How many seconds a test waits for the messages it caused (`ApiFactory.TrackingTimeout`, X11 in `apps/api/docs/ARCHITECTURE.md`). Without it, 30. A repository whose runners have 2 cores sets 60 | The maintainer of that repository, with `gh variable set API_TESTS_TRACKING_TIMEOUT_SECONDS --body 60` |
 
+### 3.10 The full-stack journeys
+
+The job `e2e-full-stack` in `.github/workflows/ci.yml` runs the web's full-stack journeys with the real API (`scripts/ci/test-e2e-full-stack.sh`; step 43, part 43c-full-stack). It uses the two secrets of section 3.7 and skips its steps without them. It costs about 10 minutes of Actions on each pull request, so a repository variable turns it on or off. Without the variable, the job runs in the template's repository only: a product's repository, which has another name, skips it unless it sets the variable.
+
+| Name | Kind | What it holds | Who sets it |
+| --- | --- | --- | --- |
+| `E2E_FULL_STACK` | variable | `true` runs the job, `false` skips it. Without it, the job runs only in `sufyant/multi-tenant-saas-starter` | The maintainer of a product's repository that wants the journeys, with `gh variable set E2E_FULL_STACK --body true` |
+
 ## 4. Plan limits
 
 Rulesets, including tag rulesets, and environment secrets are enforced on private repositories only with GitHub Pro, Team or Enterprise. The same is true for environments and their deployment branches and tags.

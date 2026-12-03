@@ -280,6 +280,29 @@ describe("TenantShell", () => {
     ).toHaveAttribute("href", "/settings/account");
   });
 
+  // A person who signed up has no name until they give one: the menu names them by their address, as the members list does.
+  it("TenantShell_AccountMenuWithoutAName_NamesThePersonByTheirAddress", async () => {
+    server.use(
+      getGetMeMockHandler(
+        getGetMeResponseMock({
+          name: null,
+          email: "ayse@northwind.io",
+          language: "en",
+          timeZone: "Europe/Dublin",
+          createdTenantCount: 1,
+        }),
+      ),
+      ...answers(1),
+    );
+
+    renderWithProviders(shell());
+
+    await screen.findByText("Content");
+    expect(
+      screen.getByRole("button", { name: /ayse@northwind\.io/ }),
+    ).toBeInTheDocument();
+  });
+
   it("TenantShell_Breadcrumb_IsTheOrganisationThenTheHome", async () => {
     server.use(...answers(1));
 
