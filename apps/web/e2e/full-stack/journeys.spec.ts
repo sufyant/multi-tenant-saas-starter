@@ -25,7 +25,8 @@ test.afterAll(async () => {
 });
 
 const organisation = { name: "Kestrel Analytics", slug: "kestrel-analytics" };
-const invitationLink = /http:\/\/localhost:3000\/invitations\/accept\?code=[\w.%-]+/;
+const invitationLink =
+  /http:\/\/localhost:3000\/invitations\/accept\?code=[\w.%-]+/;
 
 test("SignUpAndInvite_NewOwnerAndTeammate_CreateTheOrganisationAndJoinIt", async ({
   browser,
