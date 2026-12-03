@@ -8,10 +8,12 @@ import {
   removePeople,
   signIn,
 } from "./people";
+import { acceptTheTerms, startOrganisation } from "./steps";
 
 // The journeys of step 43 that run with the real API, its database and the fake billing provider (part 43c-full-stack;
 // docs/roadmap.md, step 43). The mocked journeys of e2e/journeys.spec.ts check each screen's request; these check that the API takes
-// them. Each journey starts from an empty organisation list, with people that it makes at Clerk.
+// them. Each journey starts from an empty organisation list, with people that it makes at Clerk, and names an organisation of its own,
+// because the journeys share the database.
 
 const people: Person[] = [];
 const person = async () => {
@@ -36,17 +38,7 @@ test("SignUpAndInvite_NewOwnerAndTeammate_CreateTheOrganisationAndJoinIt", async
   const [owner, teammate] = [await person(), await person()];
   const ownerPage = await pageOf(browser);
   await signIn(ownerPage, owner);
-  await expect(
-    ownerPage.getByRole("heading", { name: "Accept the Terms of use" }),
-  ).toBeVisible();
-  await ownerPage.getByRole("button", { name: "Accept", exact: true }).click();
-  await ownerPage.getByLabel("Name", { exact: true }).fill(organisation.name);
-  await ownerPage.getByRole("button", { name: "Create organisation" }).click();
-  await expect(
-    ownerPage.getByRole("heading", {
-      name: "Your Business trial of 14 days has started",
-    }),
-  ).toBeVisible();
+  await startOrganisation(ownerPage, organisation.name);
   await ownerPage.getByLabel("Invite your team").fill(teammate.email);
   await ownerPage.getByRole("button", { name: "Send invitations" }).click();
   await expect(ownerPage).toHaveURL(`/${organisation.slug}`);
@@ -72,4 +64,71 @@ test("SignUpAndInvite_NewOwnerAndTeammate_CreateTheOrganisationAndJoinIt", async
     ownerPage.getByRole("main").getByText("Elif Kaya").first(),
   ).toBeVisible();
   await expectAccessible(ownerPage);
+});
+
+/** The checkout page of the fake billing provider (apps/api/tests/Api.FullStackHost, TestEndpoints). */
+const checkoutPage = /^http:\/\/localhost:8080\/e2e\/checkouts\/cs_\w+$/;
+
+test("ChangePlan_OwnerOnTheTrial_PaysForTeamAndComesBackOnTeam", async ({
+  browser,
+}) => {
+  const owner = await person();
+  const page = await pageOf(browser);
+  const harbour = { name: "Harbour Freight", slug: "harbour-freight" };
+  await signIn(page, owner);
+  await startOrganisation(page, harbour.name);
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await page.goto(`/${harbour.slug}/settings/billing/plans`);
+
+  await page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "Team", exact: true }) })
+    .getByRole("button", { name: "Continue to payment" })
+    .click();
+  await expect(page).toHaveURL(checkoutPage);
+  await expect(
+    page.getByRole("heading", { name: "Pay for Team" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Pay" }).click();
+
+  await expect(page).toHaveURL(`/${harbour.slug}/settings/billing`);
+  // The webhook answers at once and the worker applies the subscription after it (B4 to B6), so the toast may not name the plan yet,
+  // and the page shows Team once it reads the billing again.
+  await expect(page.getByText(/^Payment successful/)).toBeVisible();
+  await expect(async () => {
+    await page.reload();
+    await expect(
+      page.getByRole("main").getByText("Team", { exact: true }).first(),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
+  await expectAccessible(page);
+});
+
+/** The code of six digits in the email of the account's deletion. */
+const deletionCode = /\b\d{6}\b/;
+
+test("DeleteAccount_ANewUser_GetsTheCodeByEmailAndDeletesTheAccount", async ({
+  browser,
+}) => {
+  const leaver = await person();
+  const page = await pageOf(browser);
+  await signIn(page, leaver);
+  await acceptTheTerms(page);
+  await page.goto("/settings/account");
+
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  const dialog = page.getByRole("alertdialog", {
+    name: "Delete your account?",
+  });
+  await dialog
+    .getByRole("textbox", { name: "Code" })
+    .pressSequentially(await fromEmailTo(leaver.email, deletionCode));
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+
+  await expect(page).toHaveURL("/account/deleted");
+  await expect(
+    page.getByRole("heading", { name: "Your account was deleted" }),
+  ).toBeVisible();
+  await expect(page.getByText(leaver.email)).toBeVisible();
+  await expectAccessible(page);
 });

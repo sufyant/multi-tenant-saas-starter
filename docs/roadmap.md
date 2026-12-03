@@ -18,7 +18,7 @@ This document is the plan of the template's steps. Linear no longer tracks them.
 | 40 | Billing | done |
 | 41 | Extension points | done |
 | 42 | Observability | done |
-| 43 | Accessibility and end-to-end tests | in progress |
+| 43 | Accessibility and end-to-end tests | done |
 | 44 | Marketing site | todo |
 | 45 | Mobile app | todo |
 | 46 | Environments and infrastructure | todo |
@@ -800,7 +800,7 @@ Parts:
 
 ## 11. Step 43: Accessibility and end-to-end tests
 
-Status: in progress.
+Status: done.
 
 - A WCAG 2.2 AA review.
 - End-to-end coverage of the critical journeys.
@@ -827,6 +827,7 @@ Parts:
 43c-full-stack: the CI job of the three journeys with the real API: the API and PostgreSQL in containers, the two apps against the API, Clerk's development instance as in the page tests, and the fake billing provider. `docs/github-settings.md` names its repository variable.
 
 - As built, part 1: the job "E2E: full-stack journeys" (`ci.yml`, `scripts/ci/test-e2e-full-stack.sh`) starts the API on the runner from `apps/api/tests/Api.FullStackHost`: the real API in Production, as a web host and a worker host in one process (W5), with PostgreSQL in a Testcontainers container, the migrations of the image, Clerk's development instance, an email channel that keeps each email for the test to read (`GET /e2e/emails`), and a fake billing provider with its own checkout page that sends Stripe's event to the API's webhook. The host is a test program and never goes into the image. The web runs its production build against it with `playwright.full-stack.config.ts`. Its first journey: a new person accepts the terms, creates an organisation, starts the trial and invites a teammate; the teammate opens the link of the real invitation email, signs in, accepts and joins; the Owner sees them in Members. Its first run found a fault that the mocked API hid: a person who signed up has no name, and the account menu's button then had no accessible name (axe, button-name). The shells now name that person by their address, as the members list does. Part 2 adds the plan change and the account deletion.
+- As built, part 2: an Owner on the trial pays for Team on the fake's checkout page, the fake sends Stripe's event to the API's webhook, and Billing says the payment succeeded and the organisation is on Team. A new user asks to delete their account, reads the code in the email that the worker sent, and sees the page of the deleted account. Each journey names an organisation of its own, because the journeys share the database. The seeded plans cost nothing and a free plan has no checkout, so the host gives Team a price before it starts.
 
 ## 12. Step 44: Marketing site
 
@@ -884,7 +885,7 @@ The work comes in this order. A thread that finishes an item updates this sectio
 3. Step 39 is done (#289 to #295), in the parts of section 7. Step 38 is done (#283 to #288). Support access's shape is decided (`docs/decisions.md`, section 2, 2026-11-14); it is settled before a product writes the terms' text.
 4. Small findings that no pull request fixes yet:
    - The Figma follow-ups of `docs/design/followups.md`.
-5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 is done, in the parts of section 10: 42a-backend (#359), 42c-alerts (#360) and 42b-frontend. Then steps 43 to 47, in the order of section 1.
+5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 is done, in the parts of section 10: 42a-backend (#359), 42c-alerts (#360) and 42b-frontend. Step 43 is done, in the parts of section 11: 43a-review (#366 to #368), 43b-journeys (#369) and 43c-full-stack (#370, #371). Then steps 44 to 47, in the order of section 1.
 6. Wolverine 6.63 or later, when Dependabot brings it (`docs/decisions.md`, section 2).
 
 Which threads may run at the same time:

@@ -26,6 +26,7 @@ internal sealed class Database : IAsyncDisposable
         await _container.StartAsync();
         await RunBootstrapAsync();
         await MigrateAsync();
+        await PriceTheTeamPlanAsync();
     }
 
     public async ValueTask DisposeAsync() => await _container.DisposeAsync();
@@ -45,6 +46,21 @@ internal sealed class Database : IAsyncDisposable
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException($"bootstrap.sql failed: {result.Stderr}");
+        }
+    }
+
+    // team-price.sql gives the seeded plan Team a price, so the plan change journey has a checkout.
+    private async Task PriceTheTeamPlanAsync()
+    {
+        await _container.CopyAsync(await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "team-price.sql")), "/tmp/team-price.sql");
+        var result = await _container.ExecAsync(
+        [
+            "psql", "--username", "postgres", "--dbname", new NpgsqlConnectionStringBuilder(_container.GetConnectionString()).Database!,
+            "-v", "ON_ERROR_STOP=1", "--file", "/tmp/team-price.sql",
+        ]);
+        if (result.ExitCode != 0 || !result.Stdout.Contains("UPDATE 1", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"team-price.sql failed: {result.Stdout}{result.Stderr}");
         }
     }
 
