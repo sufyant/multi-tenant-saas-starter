@@ -30,7 +30,9 @@ internal sealed class FullStackApp(
         builder.UseSetting("Host:Authentication:AuthorizedParties:0", web);
         builder.UseSetting("ControlPlane:Clerk:SecretKey", settings.SecretKey);
         builder.UseSetting("ControlPlane:SystemAdmins:RootEmails:0", "admin@example.invalid");
-        builder.UseSetting("ControlPlane:Invitations:AcceptUrl", $"{web}/invitations/accept");
+        // An email carries only https links (EmailTemplate), so the invitation's link names the web's origin with https. The journey opens its
+        // path and query on the web's own origin.
+        builder.UseSetting("ControlPlane:Invitations:AcceptUrl", $"{new UriBuilder(web) { Scheme = Uri.UriSchemeHttps, Port = settings.WebAppUrl.Port }.Uri.GetLeftPart(UriPartial.Authority)}/invitations/accept");
         builder.UseSetting("ControlPlane:SignUp:Enabled", "true");
         builder.UseSetting("Billing:Payments:Enabled", "true");
         builder.UseSetting("Billing:Payments:WebUrl", $"{web}/");
