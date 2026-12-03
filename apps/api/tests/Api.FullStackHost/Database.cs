@@ -49,17 +49,18 @@ internal sealed class Database : IAsyncDisposable
         }
     }
 
-    // The seeded plans cost nothing, and a free plan has no checkout (billing.plan_free), so Team gets the prices that a product's
-    // system admin would give it: 12.00 a person a month, 120.00 a year. The hosts start after this, so no cache holds the old prices.
+    // team-price.sql gives the seeded plan Team a price, so the plan change journey has a checkout.
     private async Task PriceTheTeamPlanAsync()
     {
-        await using var connection = new NpgsqlConnection(ConnectionStringFor(DatabaseRoles.Owner));
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(
-            "UPDATE control_plane.plans SET per_person_monthly = 1200, per_person_yearly = 12000 WHERE name = 'Team'", connection);
-        if (await command.ExecuteNonQueryAsync() != 1)
+        await _container.CopyAsync(await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "team-price.sql")), "/tmp/team-price.sql");
+        var result = await _container.ExecAsync(
+        [
+            "psql", "--username", "postgres", "--dbname", new NpgsqlConnectionStringBuilder(_container.GetConnectionString()).Database!,
+            "-v", "ON_ERROR_STOP=1", "--file", "/tmp/team-price.sql",
+        ]);
+        if (result.ExitCode != 0 || !result.Stdout.Contains("UPDATE 1", StringComparison.Ordinal))
         {
-            throw new InvalidOperationException("The seeded plan Team was not found.");
+            throw new InvalidOperationException($"team-price.sql failed: {result.Stdout}{result.Stderr}");
         }
     }
 
