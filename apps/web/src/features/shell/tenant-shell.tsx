@@ -431,7 +431,8 @@ function TenantFrame({
         account={(place) =>
           me.data && (
             <AccountMenu
-              name={me.data.name ?? ""}
+              // A person who signed up has no name yet: their address names them, as in the members list.
+              name={me.data.name ?? me.data.email ?? ""}
               email={me.data.email ?? ""}
               person={me.data}
               profileHref={personalPages.profile}
