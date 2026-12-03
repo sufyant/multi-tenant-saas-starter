@@ -558,7 +558,10 @@ export async function mockCreate(
   });
 }
 
-/** CloseTenant closes Northwind: from then on GetTenant answers it closed, with the API's reopen date. */
+/**
+ * CloseTenant closes Northwind and ReopenTenant opens it again: from then on GetTenant answers the state of the last call, closed
+ * with the API's reopen date or active.
+ */
 export async function mockClose(page: Page): Promise<void> {
   const { northwind } = organisations;
   let closed = false;
@@ -569,6 +572,13 @@ export async function mockClose(page: Page): Promise<void> {
       return route.fulfill({
         json: { ...northwind, status: TenantResponseStatus.Closed },
       });
+    },
+  );
+  await page.route(
+    `**/api/v1/platform/tenants/${northwind.id}/reopen`,
+    (route) => {
+      closed = false;
+      return route.fulfill({ json: northwind });
     },
   );
   await page.route(`**/api/v1/platform/tenants/${northwind.id}`, (route) =>

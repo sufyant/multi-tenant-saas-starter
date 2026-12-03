@@ -171,3 +171,39 @@ test("CloseOrganisation_TypedSlug_ClosesIt", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Reopen" })).toBeVisible();
   await expectAccessible(page);
 });
+
+// The platform's close and reopen of an organisation, one journey (step 43b): the organisation comes back active, with its actions.
+test("ReopenOrganisation_AfterItClosed_MakesItActiveAgain", async ({
+  page,
+}) => {
+  await setupClerkTestingToken({ page });
+  await mockPlatform(page);
+  await mockClose(page);
+  await page.goto(pageOf(organisations.northwind.id));
+  await page
+    .getByRole("button", { name: "Actions for Northwind Traders" })
+    .click();
+  await page.getByRole("menuitem", { name: "Close organisation" }).click();
+  await page
+    .getByRole("textbox", { name: "Type northwind to confirm" })
+    .fill("northwind");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Close organisation" })
+    .click();
+
+  await page.getByRole("button", { name: "Reopen" }).click();
+  const dialog = page.getByRole("alertdialog", {
+    name: "Reopen Northwind Traders?",
+  });
+  await expectAccessible(page);
+  await dialog.getByRole("button", { name: "Reopen" }).click();
+
+  await expect(page.getByText("Northwind Traders reopened")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Reopen" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Actions for Northwind Traders" }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
