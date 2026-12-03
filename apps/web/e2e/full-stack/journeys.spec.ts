@@ -25,8 +25,10 @@ test.afterAll(async () => {
 });
 
 const organisation = { name: "Kestrel Analytics", slug: "kestrel-analytics" };
+// An email carries only https links (the API's EmailTemplate), so the host names the web's origin with https; the web serves http in CI,
+// so the journey opens the link's path and query on its own origin.
 const invitationLink =
-  /http:\/\/localhost:3000\/invitations\/accept\?code=[\w.%-]+/;
+  /(?<=https:\/\/localhost:3000)\/invitations\/accept\?code=[\w.%-]+/;
 
 test("SignUpAndInvite_NewOwnerAndTeammate_CreateTheOrganisationAndJoinIt", async ({
   browser,
