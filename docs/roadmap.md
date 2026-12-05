@@ -21,7 +21,7 @@ This document is the plan of the template's steps. Linear no longer tracks them.
 | 43 | Accessibility and end-to-end tests | done |
 | 44 | Marketing site | todo |
 | 45 | Mobile app | todo |
-| 46 | Environments and infrastructure | in progress |
+| 46 | Environments and infrastructure | done |
 | 47 | Production | todo |
 | Later | Template 1.1 and after | todo |
 
@@ -845,7 +845,7 @@ Status: todo.
 
 ## 14. Step 46: Environments and infrastructure
 
-Status: in progress.
+Status: done. 46b-preview is deferred to section 16 (the maintainer's decision of 2026-12-05).
 
 The infrastructure stays on Railway (the maintainer's decision of 2026-12-04, `docs/decisions.md`, section 2). The step builds no Terraform and moves nothing to Azure.
 
@@ -858,7 +858,7 @@ Already built before this step:
 The parts, one pull request each:
 
 - 46a-model: the environment model in `docs/deployment.md`, section 18. One table gives preview, staging and production: what each runs, who deploys it, when it starts and stops, its data, its Clerk instance, its email and its cost. No code. Done in #372, with the plan of the step.
-- 46b-preview: a preview environment for each pull request, from the images that CI built for it, set by digest as staging is. Railway's own PR environments do not fit: they deploy services that Railway builds from GitHub, and they do not copy sealed variables (Railway documentation, "Sealed variables", "Caveats"). So a workflow does it with the Railway CLI: it creates the environment `pr-<number>`, sets its secrets from GitHub secrets, deploys the three apps, runs the migrations, runs the smoke tests of `scripts/deploy/`, and writes the addresses in a comment of the pull request. A new push deploys the new images. When the pull request closes, the workflow deletes the environment. A repository variable, `DEPLOY_PREVIEW`, turns the workflow on; without it, the workflow does nothing, so a repository without the variable pays nothing. The preview uses Clerk's development instance, which accepts any domain, and an email channel that sends nothing.
+- 46b-preview, deferred (the maintainer's decision of 2026-12-05, `docs/decisions.md`, section 2): a preview environment for each pull request, from the images that CI built for it, set by digest as staging is. Railway's own PR environments do not fit: they deploy services that Railway builds from GitHub, and they do not copy sealed variables (Railway documentation, "Sealed variables", "Caveats"). So a workflow does it with the Railway CLI: it creates the environment `pr-<number>`, sets its secrets from GitHub secrets, deploys the three apps, runs the migrations, runs the smoke tests of `scripts/deploy/`, and writes the addresses in a comment of the pull request. A new push deploys the new images. When the pull request closes, the workflow deletes the environment. A repository variable, `DEPLOY_PREVIEW`, turns the workflow on; without it, the workflow does nothing, so a repository without the variable pays nothing. The preview uses Clerk's development instance, which accepts any domain, and an email channel that sends nothing.
 
 ## 15. Step 47: Production
 
@@ -881,6 +881,7 @@ Status: todo.
 - Outgoing webhooks.
 - Notification settings for activity categories.
 - Prepaid credits.
+- Preview environments for each pull request (46b-preview, section 14). Its start is when a product needs to try a pull request by hand before its merge.
 - Seats included in a base fee.
 - A native review of the Turkish and Arabic texts.
 
@@ -893,7 +894,7 @@ The work comes in this order. A thread that finishes an item updates this sectio
 3. Step 39 is done (#289 to #295), in the parts of section 7. Step 38 is done (#283 to #288). Support access's shape is decided (`docs/decisions.md`, section 2, 2026-11-14); it is settled before a product writes the terms' text.
 4. Small findings that no pull request fixes yet:
    - The Figma follow-ups of `docs/design/followups.md`.
-5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 is done, in the parts of section 10: 42a-backend (#359), 42c-alerts (#360) and 42b-frontend. Step 43 is done, in the parts of section 11: 43a-review (#366 to #368), 43b-journeys (#369) and 43c-full-stack (#370, #371). Step 46 runs in the parts of section 14: 46a-model is done (#372); 46b-preview is next. Then steps 44 to 47, in the order of section 1.
+5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 is done, in the parts of section 10: 42a-backend (#359), 42c-alerts (#360) and 42b-frontend. Step 43 is done, in the parts of section 11: 43a-review (#366 to #368), 43b-journeys (#369) and 43c-full-stack (#370, #371). Step 46 is done: 46a-model (#372). 46b-preview is deferred to section 16. Step 47 is next. Then steps 44 to 47, in the order of section 1.
 6. Wolverine 6.63 or later, when Dependabot brings it (`docs/decisions.md`, section 2).
 
 Which threads may run at the same time:
