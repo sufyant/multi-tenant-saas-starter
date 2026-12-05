@@ -972,12 +972,12 @@ To turn the cache off in an environment, remove `ConnectionStrings__Cache` from 
 
 ## 18. The environments
 
-Three kinds of environment run the same images. The preview column is the plan of step 46b (`docs/roadmap.md`, section 14) until 46b is built. Each environment differs from the others only in its settings and its data (section 1). The infrastructure stays on Railway (`docs/decisions.md`, section 2, 2026-12-04).
+Three kinds of environment run the same images. The preview column is the plan of 46b-preview, which is deferred (`docs/roadmap.md`, sections 14 and 16). No preview environment runs today. Each environment differs from the others only in its settings and its data (section 1). The infrastructure stays on Railway (`docs/decisions.md`, section 2, 2026-12-04).
 
 | | Preview | Staging | Production |
 | --- | --- | --- | --- |
 | Purpose | Show one pull request running, before its merge | Run `main`, and test it before a release | Serve the customers |
-| Exists | Comes with step 46b. One environment `pr-<number>` for each open pull request | Always | Always, after its first deployment (section 4) |
+| Exists | Not yet: 46b-preview is deferred. One environment `pr-<number>` for each open pull request | Always | Always, after its first deployment (section 4) |
 | Images | The images that `ci.yml` built for the pull request's head | The images of the latest commit on `main` | The images of the latest approved commit, or of a rolled back release (section 6) |
 | Who deploys | A workflow, on each push to the pull request | `deploy-staging` of `delivery.yml`, on each push to `main` | `deploy-production` of `delivery.yml`, after the maintainer's approval |
 | Switch | The repository variable `DEPLOY_PREVIEW` | `DEPLOY_STAGING` | `DEPLOY_PRODUCTION` |
