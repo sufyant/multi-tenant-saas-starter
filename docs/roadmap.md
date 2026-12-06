@@ -22,7 +22,7 @@ This document is the plan of the template's steps. Linear no longer tracks them.
 | 44 | Marketing site | todo |
 | 45 | Mobile app | todo |
 | 46 | Environments and infrastructure | done |
-| 47 | Production | todo |
+| 47 | Production | in progress |
 | Later | Template 1.1 and after | todo |
 
 ## 2. Step 34: Design
@@ -862,13 +862,14 @@ The parts, one pull request each:
 
 ## 15. Step 47: Production
 
-Status: todo.
+Status: in progress.
 
-- The production environment. Today there is none: only staging runs. `delivery.yml` has a production job behind the maintainer's approval, but `DEPLOY_PRODUCTION` is unset, so the job is skipped, and nothing has been deployed to production (`docs/deployment.md`, section 4).
-- It waits for 37c: the audit retention is done before production (the maintainer's decision of 2026-11-11).
-- The first release.
-- Rollback and a restore drill.
-- The Clerk email templates and the sign-in lockout, set on purpose.
+The template runs no production of its own (the maintainer's decision of 2026-12-06, `docs/decisions.md`, section 2). A product sets up its production in its own repository, with its first customer, by `docs/deployment.md`, section 4. The template gives it what every product needs, in these parts, one pull request each:
+
+- 47a-clerk: the Clerk settings that `.clerk/config.json` does not set yet, each set on purpose: the sign-in lockout and the email templates of the identity provider. `pnpm clerk:plan` shows the difference; the maintainer applies it. As built (#379): `.clerk/config.json` sets the lockout at Clerk's defaults, 10 failed attempts and 60 minutes, so that it can no longer change without a pull request. The instance config has no key for Clerk's email templates (`clerk config schema`), so `apps/api/docs/setup.md` lists them with the manual steps: the template keeps Clerk's default texts, and a product sets its name and logo in the Clerk dashboard.
+- 47b-runbook: the production checklist in `docs/deployment.md`: what a product does before its first release (the production environment, the Clerk production instance and its domain, `DEPLOY_PRODUCTION`, the first release tag), a rollback drill and a restore drill of the database, each with its steps and what it proves.
+
+37c, the audit retention, is done (section 1), so nothing waits for it.
 
 ## 16. Later: Template 1.1 and after
 
@@ -894,7 +895,7 @@ The work comes in this order. A thread that finishes an item updates this sectio
 3. Step 39 is done (#289 to #295), in the parts of section 7. Step 38 is done (#283 to #288). Support access's shape is decided (`docs/decisions.md`, section 2, 2026-11-14); it is settled before a product writes the terms' text.
 4. Small findings that no pull request fixes yet:
    - The Figma follow-ups of `docs/design/followups.md`.
-5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 is done, in the parts of section 10: 42a-backend (#359), 42c-alerts (#360) and 42b-frontend. Step 43 is done, in the parts of section 11: 43a-review (#366 to #368), 43b-journeys (#369) and 43c-full-stack (#370, #371). Step 46 is done: 46a-model (#372). 46b-preview is deferred to section 16. Step 47 is next. Steps 44 and 45 run in the product's own repository.
+5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 is done, in the parts of section 10: 42a-backend (#359), 42c-alerts (#360) and 42b-frontend. Step 43 is done, in the parts of section 11: 43a-review (#366 to #368), 43b-journeys (#369) and 43c-full-stack (#370, #371). Step 46 is done: 46a-model (#372). 46b-preview is deferred to section 16. Step 47 runs in the parts of section 15: 47a-clerk, then 47b-runbook. Steps 44 and 45 run in the product's own repository.
 6. Wolverine 6.63 or later, when Dependabot brings it (`docs/decisions.md`, section 2).
 
 Which threads may run at the same time:
