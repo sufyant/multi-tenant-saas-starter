@@ -985,10 +985,10 @@ Three kinds of environment run the same images. The preview column is the plan o
 | Data | Empty at the start: the migrations and the seed of the template only | Test data. A reset is allowed before the first release (section 15) | The customers' data. Backups and point-in-time recovery (section 4, step 11) |
 | PostgreSQL | Its own server, deleted with the environment | Its own server | Its own server |
 | Cache | Its own `valkey` | Its own `valkey` | Its own `valkey` |
-| File storage | Step 46b decides. The API's readiness check needs a bucket (section 2, step 5) | The R2 bucket `starter-staging` | The R2 bucket `starter-production` |
+| File storage | None while 46b-preview is deferred. The API's readiness check needs a bucket (section 2, step 5) | The R2 bucket `starter-staging` | The R2 bucket `starter-production` |
 | Secrets | Set by the workflow from GitHub secrets, because Railway copies no sealed variable into a new environment (Railway documentation, "Sealed variables", "Caveats") | Sealed shared variables, set by the maintainer | Sealed shared variables, set by the maintainer |
 | Sign-in | Clerk's development instance, which accepts any domain (section 13, "Clerk") | Clerk's development instance | Clerk's production instance, on the product's domain |
-| Email | Step 46b decides. A preview must not send email to a real person | Resend, from the staging sender | Resend, from the production sender |
+| Email | None while 46b-preview is deferred. A preview must not send email to a real person | Resend, from the staging sender | Resend, from the production sender |
 | Billing | Off | Off in the template; Stripe's test mode in a product | Off in the template; Stripe's live mode in a product |
 | Domains | Railway's generated domains | Custom domains (section 13) | Custom domains (section 13) |
 | `APP_ENVIRONMENT` | `preview-<number>` (`packages/ui/src/lib/environment.ts`) | `staging` | `production` |
