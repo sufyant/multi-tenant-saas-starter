@@ -1002,3 +1002,40 @@ Rules:
 2. Two environments never share a database server, a database role, a cache or a bucket (section 3).
 3. Every environment deploys the same way: images by digest, then the migrations, then the smoke tests (Humble and Farley, *Continuous Delivery*, chapter 5, "Deploy the same way to every environment").
 4. A preview holds no customer data and no copy of staging's data.
+
+## 19. Before the first release of a product
+
+The template runs no production of its own (`docs/decisions.md`, section 2, 2026-12-06). A product sets up its production in its own repository, with its first customer. This section is its checklist. Each step points to the section that holds its details. Do the steps in this order.
+
+### The checklist
+
+1. Staging runs the product's `main`, and the product's own journeys pass there.
+2. The Clerk production instance exists, on the product's domain, with its DNS records and its Google and Microsoft applications (`apps/api/docs/setup.md`, "Clerk settings as code"). `pnpm clerk:plan production` prints no change after `pnpm clerk:apply production`.
+3. The production environment exists on Railway: section 4, steps 1 to 14, for `production`. Step 11 turns on the backups and point-in-time recovery.
+4. Resend sends from the product's own verified domain (`apps/api/docs/setup.md`, section 3).
+5. Billing, if the product charges: Stripe's live mode, its keys and its webhook (section 3, `.stripe/README.md`).
+6. The error tracking and the monitors of `production` exist (section 16).
+7. `DEPLOY_PRODUCTION` is `true` (section 4, step 15). The next push to `main` waits for the maintainer's approval. After the deploy, `tag-release` creates the first release tag (section 5).
+8. The rollback drill and the restore drill below pass, before the first customer's data goes in.
+
+### The rollback drill
+
+What it proves: production can go back to its previous release, and the people who must approve it know how.
+
+1. Make two production releases, A and then B. B may change only a text.
+2. Run `rollback.yml` on the tag of A (section 6). Approve the production job.
+3. The smoke tests pass, and production shows A.
+4. Merge any change to `main`. Approve the deploy. Production shows the new release, and the drill ends.
+
+Write the date and the time each step took in the product's operations notes.
+
+### The restore drill
+
+What it proves: the database restores, and the restored database runs the current release. A backup that was never restored is not known to work.
+
+1. Restore `postgres` in `production` to a recent point in time, into a new service: Railway's point-in-time recovery does this and does not change the source database (Railway documentation, "Point-in-time recovery"; "Recover PostgreSQL from corrupted WAL"). Do not restore a volume backup for the drill. Railway copies a volume backup into a new volume and stages a swap on the running service, so its deploy would replace production's data (Railway documentation, "Agent database tools", "Back up and restore").
+2. Connect to the restored service as `api_owner` through its own TCP proxy, as in section 4, step 10. Count the rows of a few tables, for example `control_plane.tenants` and `control_plane.users`. Compare them with production at that time.
+3. Run the current release's `migrate` against the restored service. It must find no migration to apply.
+4. Delete the restored service and its TCP proxy.
+
+Never point production's services at a restored service during the drill. Write the date, the restored point in time and how long the restore took in the product's operations notes. Repeat both drills after each change of the database's version or of Railway's backup settings, and at least once each year.
