@@ -30,6 +30,7 @@
   },
   "auth_attack_protection": {
     "bot_protection": { "captcha_enabled": true },
-    "enumeration_protection": "strict"
+    "enumeration_protection": "strict",
+    "user_lockout": { "enabled": true, "max_attempts": 10, "duration_in_minutes": 60 }
   }
 }

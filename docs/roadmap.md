@@ -866,7 +866,7 @@ Status: in progress.
 
 The template runs no production of its own (the maintainer's decision of 2026-12-06, `docs/decisions.md`, section 2). A product sets up its production in its own repository, with its first customer, by `docs/deployment.md`, section 4. The template gives it what every product needs, in these parts, one pull request each:
 
-- 47a-clerk: the Clerk settings that `.clerk/config.json` does not set yet, each set on purpose: the sign-in lockout and the email templates of the identity provider. `pnpm clerk:plan` shows the difference; the maintainer applies it.
+- 47a-clerk: the Clerk settings that `.clerk/config.json` does not set yet, each set on purpose: the sign-in lockout and the email templates of the identity provider. `pnpm clerk:plan` shows the difference; the maintainer applies it. As built (#379): `.clerk/config.json` sets the lockout at Clerk's defaults, 10 failed attempts and 60 minutes, so that it can no longer change without a pull request. The instance config has no key for Clerk's email templates (`clerk config schema`), so `apps/api/docs/setup.md` lists them with the manual steps: the template keeps Clerk's default texts, and a product sets its name and logo in the Clerk dashboard.
 - 47b-runbook: the production checklist in `docs/deployment.md`: what a product does before its first release (the production environment, the Clerk production instance and its domain, `DEPLOY_PRODUCTION`, the first release tag), a rollback drill and a restore drill of the database, each with its steps and what it proves.
 
 37c, the audit retention, is done (section 1), so nothing waits for it.
