@@ -1,3 +1,4 @@
+import { clerk } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
 import { expectAccessible } from "../axe";
 import { fromEmailTo } from "./emails";
@@ -115,6 +116,9 @@ test("DeleteAccount_ANewUser_GetsTheCodeByEmailAndDeletesTheAccount", async ({
   await signIn(page, leaver);
   await acceptTheTerms(page);
   await page.goto("/settings/account");
+  // A command sent before Clerk has loaded on a new page can reach the BFF without a session token. The BFF then answers 401, and
+  // the app signs the person out (seen in CI, 2026-12-06).
+  await clerk.loaded({ page });
 
   await page.getByRole("button", { name: "Delete my account" }).click();
   const dialog = page.getByRole("alertdialog", {
