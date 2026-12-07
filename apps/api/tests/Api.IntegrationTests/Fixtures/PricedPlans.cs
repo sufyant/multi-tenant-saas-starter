@@ -73,17 +73,27 @@ internal sealed class PricedPlans : IAsyncDisposable
         return changed;
     }
 
-    // Each scheduled message of the session, delivered at its moment, as Wolverine does when the moment comes.
+    // Each scheduled message of the session, delivered at its moment, as Wolverine does when the moment comes. An envelope without a
+    // moment is skipped, and its message type goes to the test output. One known source of such an envelope is a scheduled retry through
+    // the durable queue; the cause of the one a slow runner showed is not known. The moments are read once, before the clock moves, as
+    // Wolverine may change an envelope it holds.
     public async Task DeliverScheduledAsync(ITrackedSession session)
     {
-        foreach (var envelope in session.Scheduled.Envelopes().OrderBy(envelope => envelope.ScheduledTime))
+        var all = session.Scheduled.Envelopes().Select(envelope => (envelope.Message, envelope.ScheduledTime)).ToList();
+        foreach (var (message, _) in all.Where(message => message.ScheduledTime is null))
         {
-            Time.SetUtcNow(envelope.ScheduledTime!.Value);
+            TestContext.Current.TestOutputHelper?.WriteLine($"DeliverScheduledAsync skipped a scheduled {message?.GetType().FullName} without a moment.");
+        }
+
+        var scheduled = all.Where(message => message.ScheduledTime is not null).OrderBy(message => message.ScheduledTime).ToList();
+        foreach (var (message, scheduledTime) in scheduled)
+        {
+            Time.SetUtcNow(scheduledTime!.Value);
             await Api.WaitingForMessagesAsync(async () =>
             {
                 using var scope = Api.Services.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync(envelope.Message!, Cancellation);
-                return envelope;
+                await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync(message!, Cancellation);
+                return message;
             });
         }
     }

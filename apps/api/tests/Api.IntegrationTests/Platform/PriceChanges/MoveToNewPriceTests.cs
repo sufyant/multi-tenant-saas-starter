@@ -71,6 +71,7 @@ public sealed class MoveToNewPriceTests(Database database)
         var session = await billing.Api.TrackMessagesAsync(() => admin.PostAsync($"/v1/platform/plans/{billing.Tenants.Team}/price-change/move", null, Cancellation));
         await billing.DeliverScheduledAsync(session);
 
+        session.Scheduled.Envelopes().ShouldContain(envelope => envelope.Message is MovePlanPricesCommand && envelope.ScheduledTime != null);
         billing.Api.Billing.PriceMoves.ShouldBeEmpty();
         (await billing.AuditCountAsync(tenantId, "tenant.price_change_announced")).ShouldBe(0);
     }
