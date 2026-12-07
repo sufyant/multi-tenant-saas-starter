@@ -73,17 +73,25 @@ internal sealed class PricedPlans : IAsyncDisposable
         return changed;
     }
 
-    // Each scheduled message of the session, delivered at its moment, as Wolverine does when the moment comes.
+    // Each scheduled message of the session, delivered at its moment, as Wolverine does when the moment comes. What the host schedules
+    // for later always has a moment. On a slow runner the session also listed an envelope without one; it is no message for later, so
+    // the test skips it rather than guess a moment. The moments are read once, before the clock moves, as Wolverine may change an
+    // envelope it holds.
     public async Task DeliverScheduledAsync(ITrackedSession session)
     {
-        foreach (var envelope in session.Scheduled.Envelopes().OrderBy(envelope => envelope.ScheduledTime))
+        var scheduled = session.Scheduled.Envelopes()
+            .Select(envelope => (envelope.Message, envelope.ScheduledTime))
+            .Where(message => message.ScheduledTime is not null)
+            .OrderBy(message => message.ScheduledTime)
+            .ToList();
+        foreach (var (message, scheduledTime) in scheduled)
         {
-            Time.SetUtcNow(envelope.ScheduledTime!.Value);
+            Time.SetUtcNow(scheduledTime!.Value);
             await Api.WaitingForMessagesAsync(async () =>
             {
                 using var scope = Api.Services.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync(envelope.Message!, Cancellation);
-                return envelope;
+                await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync(message!, Cancellation);
+                return message;
             });
         }
     }
