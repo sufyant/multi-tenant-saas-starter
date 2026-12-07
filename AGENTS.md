@@ -97,7 +97,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - GitHub's default "Update branch" button merges `main` into the branch. Use its "Update with rebase" instead.
 - A red job that your change does not touch usually means `main` is red, or a race. Read `main`'s last Delivery run first. E2E runs only on a pull request, never on a push to `main`.
 - When the maintainer must act, the body has a heading "Maintainer's tasks" that lists each task: an apply, an upload, a setting, a decision.
-- A pull request merges only under the merge rule of `docs/decisions.md`, section 2 (the row of 2026-12-07): the coordinator's approval at the head commit, green required checks, and no open review thread. When yours is ready for review, say so in your report and stop; do not merge it.
+- A pull request merges only under the merge rule of `docs/decisions.md`, section 2 (the row of 2026-12-07): the coordinator's approval at the head commit, green required checks, and no open review thread. When yours is ready for review, say so in your report and stop; do not merge it. A project thread, or the Project's coordinator, never writes a comment that starts with "Coordinator review:", and never resolves a review thread that it did not fix.
 
 ## Repository settings
 
