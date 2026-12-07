@@ -73,17 +73,19 @@ internal sealed class PricedPlans : IAsyncDisposable
         return changed;
     }
 
-    // Each scheduled message of the session, delivered at its moment, as Wolverine does when the moment comes. What the host schedules
-    // for later always has a moment. On a slow runner the session also listed an envelope without one; it is no message for later, so
-    // the test skips it rather than guess a moment. The moments are read once, before the clock moves, as Wolverine may change an
-    // envelope it holds.
+    // Each scheduled message of the session, delivered at its moment, as Wolverine does when the moment comes. An envelope without a
+    // moment is skipped, and its message type goes to the test output. One known source of such an envelope is a scheduled retry through
+    // the durable queue; the cause of the one a slow runner showed is not known. The moments are read once, before the clock moves, as
+    // Wolverine may change an envelope it holds.
     public async Task DeliverScheduledAsync(ITrackedSession session)
     {
-        var scheduled = session.Scheduled.Envelopes()
-            .Select(envelope => (envelope.Message, envelope.ScheduledTime))
-            .Where(message => message.ScheduledTime is not null)
-            .OrderBy(message => message.ScheduledTime)
-            .ToList();
+        var all = session.Scheduled.Envelopes().Select(envelope => (envelope.Message, envelope.ScheduledTime)).ToList();
+        foreach (var (message, _) in all.Where(message => message.ScheduledTime is null))
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine($"DeliverScheduledAsync skipped a scheduled {message?.GetType().FullName} without a moment.");
+        }
+
+        var scheduled = all.Where(message => message.ScheduledTime is not null).OrderBy(message => message.ScheduledTime).ToList();
         foreach (var (message, scheduledTime) in scheduled)
         {
             Time.SetUtcNow(scheduledTime!.Value);
