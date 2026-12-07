@@ -26,7 +26,7 @@ The reading lists of `apps/api/AGENTS.md` and `docs/frontend/AGENTS.md` are the 
 
 The template follows its sources closely in architecture, tenant isolation, messaging, delivery and supply-chain security. Each area cites its book, and the deviations are written down (`apps/api/docs/ARCHITECTURE.md`, section 11; `docs/frontend/ARCHITECTURE.md`, section 8).
 
-The gaps are in four places. The API's tests have no unit layer for the domain, so the commit stage of CI takes about 30 minutes. The operations have alerts but no service level objectives, no incident process and no stated recovery targets. Security has no threat model and no declared ASVS level. Delivery is not measured.
+The gaps are in four places. The API's tests have no unit layer for the domain, so the commit stage of CI takes about 30 minutes. The operations have alerts but no service level objectives, no incident process and no stated recovery targets. Security has no threat model and no declared ASVS level. Privacy has no record of processing and no list of sub-processors. Delivery is not measured.
 
 The actions, ranked by value. A rank compares the value of the action with its cost: risk removed, time saved for each pull request, and the work it takes.
 
@@ -37,12 +37,13 @@ The actions, ranked by value. A rank compares the value of the action with its c
 | 3 | Service level objectives and an error budget for the API | 3.6 | Small |
 | 4 | Recovery targets (RPO and RTO), checked by the restore drill of 47b | 3.6 | Small |
 | 5 | A threat model of the template, and a declared ASVS level with a map | 3.7 | Medium |
-| 6 | An incident and postmortem process | 3.6 | Small |
-| 7 | The four key metrics of delivery, from GitHub's data | 3.4 | Small |
-| 8 | A scheduled `plan` of every settings file, to find drift | 3.5 | Small |
-| 9 | A rotation schedule for each secret | 3.5 | Small |
-| 10 | A load test of the main paths, before a product's first customer | 3.8 | Medium |
-| 11 | The decision log gets a status and the consequences; documents follow Diátaxis | 3.9 | Small, over time |
+| 6 | A record of processing and a list of sub-processors | 3.11 | Small |
+| 7 | An incident and postmortem process | 3.6 | Small |
+| 8 | The four key metrics of delivery, from GitHub's data | 3.4 | Small |
+| 9 | A scheduled `plan` of every settings file, to find drift | 3.5 | Small |
+| 10 | A rotation schedule for each secret | 3.5 | Small |
+| 11 | A load test of the main paths, before a product's first customer | 3.8 | Medium |
+| 12 | The decision log gets a status and the consequences; documents follow Diátaxis | 3.9 | Small, over time |
 
 ## 3. The areas
 
@@ -82,8 +83,9 @@ CI of #380: the run took about 30 minutes, set by the job "API: build and test" 
 **The action (rank 1).** In parts, one module at a time, test first:
 
 1. Write unit tests for the aggregates' methods that return a `Result`: each invariant and each refusal. Start with ControlPlane's `Tenant`, which has the most rules.
-2. For each integration test that checks only a domain rule already covered by the new unit tests, delete it or keep it as the one happy path (Khorikov, chapter 8). Keep every test of row level security, locks, the outbox, sagas, idempotency, the host roles and the contract.
-3. Record the counts before and after each part, as `apps/api/AGENTS.md` asks.
+2. Before an integration test goes, check that its refusal still reaches the client: the HTTP status and the error code of the `problem+json` answer, which the frontend reads. A unit test of the aggregate does not see the endpoint. So each module keeps, or gets, one table-driven integration test that walks every refusal code of the module through its endpoint. A deleted test then loses only the domain logic that the new unit test covers.
+3. Then, for each integration test that checks only a domain rule already covered by the new unit tests and by that refusal test, delete it or keep it as the one happy path (Khorikov, chapter 8). Keep every test of row level security, locks, the outbox, sagas, idempotency, the host roles and the contract.
+4. Record the counts before and after each part, as `apps/api/AGENTS.md` asks.
 
 The target is the shape of the sources, not a number of tests. A useful check: the integration tests fall, the unit tests rise, and the API job's test step gets shorter.
 
@@ -129,7 +131,9 @@ The target is the shape of the sources, not a number of tests. A useful check: t
 **The action.**
 
 - Rank 2: split the API job. The build, the unit tests and the architecture tests form the commit stage. The integration tests run in parallel jobs (shards by test class), so the wall time falls. Rank 1 also shortens it. The gate `CI` still waits for every job.
-- Rank 7: a small script reads GitHub's runs of `delivery.yml` and `rollback.yml` and prints the four metrics each month. No new service.
+  - Shards cut the wall time but raise the runner minutes: each shard checks out, builds (93 s in #380's run) and starts its own PostgreSQL. An estimate from #380's run: today the API job uses about 29 runner minutes and the pull request about 76. With a commit-stage job of about 4 minutes and three shards of about 12 minutes each, the API part uses about 40 runner minutes, and the pull request about 87, while its wall time falls from about 30 to about 19 minutes (set then by the Playwright job). Rank 1 lowers both numbers.
+  - The template is public, so its minutes are free. A product inherits `ci.yml` with `git merge upstream/main`, and a private repository pays for its minutes beyond the free quota. So the shard count is one value at the top of the job (a matrix input, default 3). A product short of minutes sets it to 1 and keeps one integration job, with today's cost.
+- Rank 8: a small script reads GitHub's runs of `delivery.yml` and `rollback.yml` and prints the four metrics each month. No new service.
 
 ### 3.5 Infrastructure, settings and secrets as code
 
@@ -147,8 +151,8 @@ The target is the shape of the sources, not a number of tests. A useful check: t
 
 **The action.**
 
-- Rank 8: a weekly workflow runs each `plan` that needs only a read token, and fails on a difference. Where a provider has no read-only token (Better Stack, `docs/deployment.md`, section 16), the plan stays manual.
-- Rank 9: a table in `docs/deployment.md`: each secret, its owner, its period, and how to rotate it.
+- Rank 9: a weekly workflow runs each `plan` that needs only a read token, and fails on a difference. Where a provider has no read-only token (Better Stack, `docs/deployment.md`, section 16), the plan stays manual. Each `plan` is a script with no build, so a run takes about 2 runner minutes, about 9 a month. A repository variable turns the workflow on, as `DEPLOY_STAGING` does for the deploy, so a product that does not want the minutes leaves it off.
+- Rank 10: a table in `docs/deployment.md`: each secret, its owner, its period, and how to rotate it.
 
 A product on a cloud provider follows the sources of section 1 for Terraform: one folder and one state per environment, modules for what repeats, the standard module structure, the Cloud Adoption Framework's names and tags, one secret store, and OIDC for CI. A product writes that design in its own repository.
 
@@ -172,9 +176,9 @@ A product on a cloud provider follows the sources of section 1 for Terraform: on
 
 **The action.**
 
-- Rank 3: two objectives for the API, from the data the alerts already use: availability (share of answers that are not 5xx) and latency (95th percentile). Each with a 28-day window and its error budget. The alerts become burn-rate alerts (*The Site Reliability Workbook*, chapter 5).
+- Rank 3: two objectives for the API, from the data the alerts already use: availability (share of answers that are not 5xx) and latency (95th percentile). Each with a rolling window of 28 days and its error budget. The alerts become burn-rate alerts (*The Site Reliability Workbook*, chapter 5). Why 28 days, not 30: four whole weeks hold the same number of weekends in every window, so the traffic of two windows compares (*The Site Reliability Workbook*, chapter 2, "Choosing an appropriate time window"). A product takes the template's window, so the two do not drift.
 - Rank 4: an RPO and an RTO in `docs/deployment.md`, and the restore drill records the time it took.
-- Rank 6: an incident page in `docs/deployment.md` (who leads, where to write, when to roll back) and a postmortem template.
+- Rank 7: an incident page in `docs/deployment.md` (who leads, where to write, when to roll back) and a postmortem template.
 
 ### 3.7 Security
 
@@ -202,7 +206,7 @@ A product on a cloud provider follows the sources of section 1 for Terraform: on
 
 **The gap.** Nobody knows how many requests a pod serves before the latency alert fires.
 
-**The action (rank 10).** One load test of the main read and write paths against staging, before a product's first customer. Record the result as the capacity of one pod.
+**The action (rank 11).** One load test of the main read and write paths against staging, before a product's first customer. Record the result as the capacity of one pod.
 
 ### 3.9 Documentation
 
@@ -218,7 +222,7 @@ A product on a cloud provider follows the sources of section 1 for Terraform: on
 - The decision log has no status (for example, superseded) and no consequences column. A reversed decision is found only by reading.
 - `docs/deployment.md` (1,041 lines) mixes how-to steps and reference tables.
 
-**The action (rank 11).** Add a status to a row when a later decision replaces it. Split a long document by its kind when it is next changed. No big rewrite.
+**The action (rank 12).** Add a status to a row when a later decision replaces it. Split a long document by its kind when it is next changed. No big rewrite.
 
 ### 3.10 Accessibility
 
@@ -228,7 +232,33 @@ A product on a cloud provider follows the sources of section 1 for Terraform: on
 
 **The gap.** None found in this review.
 
-### 3.11 Areas not started
+### 3.11 Privacy and data protection
+
+**What the sources say.**
+
+- Keep personal data no longer than its purpose needs (GDPR, Article 5(1)(e), storage limitation).
+- Give a person a copy of their data, erase it on request, and give it in a portable format (Articles 15, 17 and 20).
+- Build data protection into the design and the defaults (Article 25).
+- Keep a record of processing: what data, why, for whom, how long, which processors (Article 30).
+- Assess the impact before a processing with high risk (Article 35, a DPIA).
+- Name each processor in a contract, and tell the customer about each sub-processor (Article 28).
+
+**What we do today.**
+
+- Export: a person asks for a copy of their data and downloads it for 7 days (`apps/api/docs/flows/personal-data-export.md`; F62, citing Articles 15, 17 and 20).
+- Erasure: a person deletes their own account, or a system admin deletes it (`apps/api/docs/flows/user-deletion.md`). A closed tenant's data is purged after its reopen period (`apps/api/docs/flows/tenant-purge.md`).
+- Retention: the audit logs have a retention per plan (K14), notifications have a retention, and Wolverine removes handled messages (W13).
+- By design: no personal data leaves the process in logs, traces or errors (`apps/api/docs/ARCHITECTURE.md`, section 7, "Telemetry", rule 2); a notification stores a user id, never a name or an address (K3); an invitee's address shows only to a viewer who may read invitations (`docs/decisions.md`, 2026-11-14, Article 25).
+
+**The gap.**
+
+- No record of processing. No document lists each kind of personal data, its purpose, its legal basis, its retention and where it is stored.
+- No list of sub-processors: Clerk (sign-in), Resend (email), Better Stack (errors and telemetry), Stripe (billing, when on), Cloudflare (file storage) and the hosting provider. A product's first customer asks for both, usually with its data processing agreement.
+- No DPIA template. The template itself is not high risk, but a product can be (for example with health or special category data).
+
+**The action (rank 6).** One document, `docs/privacy.md`: the record of processing for the template's data, the sub-processor list with each one's purpose, data and region, and the retention of each kind of data with its rule. A product copies it and adds its own data. A DPIA template is added when a product needs one.
+
+### 3.12 Areas not started
 
 These are planned or deferred (`docs/roadmap.md`, section 16). The sources apply when each starts:
 
@@ -242,5 +272,6 @@ These are planned or deferred (`docs/roadmap.md`, section 16). The sources apply
 
 - The test counts are counts of test methods in the source, not of executed cases. The exact numbers come from the xUnit runner's `-list tests` and Vitest's own list.
 - The CI cost is from one run. A different run can differ by a few minutes.
+- The runner minutes after the shards (section 3.4) are an estimate from that run, not a measurement.
 - The tenant id on spans and logs (section 3.3) was not checked in the code.
 - The chapter numbers are from the editions named in the reading lists. Where an edition is not named, the chapter can differ.
