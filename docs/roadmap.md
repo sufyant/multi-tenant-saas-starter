@@ -897,6 +897,7 @@ The work comes in this order. A thread that finishes an item updates this sectio
    - The Figma follow-ups of `docs/design/followups.md`.
 5. Step 40 is done, in the parts of section 8: 40a (#299, #300, #304), 40b (#305 to #316, #318 to #320, #322 to #324), 40c (#325, #326) and 40d (#327 to #334). Step 41 is done, in the parts of section 9: 41a-backend (#345 to #350, #352), 41b-frontend (#353) and 41c-docs (#354). Its follow-ups, 41d (section 9), run beside step 42, one small pull request each. Step 42 is done, in the parts of section 10: 42a-backend (#359), 42c-alerts (#360) and 42b-frontend. Step 43 is done, in the parts of section 11: 43a-review (#366 to #368), 43b-journeys (#369) and 43c-full-stack (#370, #371). Step 46 is done: 46a-model (#372). 46b-preview is deferred to section 16. Step 47 is done, in the parts of section 15: 47a-clerk (#379) and 47b-runbook (#380). Steps 44 and 45 run in the product's own repository.
 6. Wolverine 6.63 or later, when Dependabot brings it (`docs/decisions.md`, section 2).
+7. The actions of `docs/standards.md`, section 2, in the order of their rank. Each starts when the maintainer picks it.
 
 Which threads may run at the same time:
 
