@@ -109,7 +109,7 @@ git push -u origin template-update
 
 When `git status` shows changed files, commit them before the push.
 
-Open a pull request of `template-update` in the product's repository. Merge it when CI is green.
+Open a pull request of `template-update` in the product's repository. Merge it under the merge rule of `docs/decisions.md` (the row of 2026-12-07).
 
 If `template-update` falls behind `origin/main`, do not use GitHub's "Update with rebase": the rebase drops the merge commit and copies the template's commits as new commits. Merge `origin/main` into the branch, or make the branch again from `origin/main` and merge `upstream/main` again. The template's rule "never merge `main` into a branch" does not apply to this branch.
 
