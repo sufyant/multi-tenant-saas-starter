@@ -308,6 +308,7 @@ Do these steps in this order for one environment. In the commands, `<environment
 ### Switches
 
 - `DEPLOY_STAGING`: `true` turns the staging deploy on. Without it, no deploy job and no tag job runs.
+  It is unset today: staging is off (section 18, "Staging is off today").
 - `DEPLOY_PRODUCTION`: `true` turns the production deploy and the release tag on. Set it only after production is set up, when the product has users. To stop the production deploys, delete it with `gh variable delete DEPLOY_PRODUCTION`.
 
 ## 5. Versions
@@ -977,7 +978,7 @@ Three kinds of environment run the same images. The preview column is the plan o
 | | Preview | Staging | Production |
 | --- | --- | --- | --- |
 | Purpose | Show one pull request running, before its merge | Run `main`, and test it before a release | Serve the customers |
-| Exists | Not yet: 46b-preview is deferred. One environment `pr-<number>` for each open pull request | Always | Always, after its first deployment (section 4) |
+| Exists | Not yet: 46b-preview is deferred. One environment `pr-<number>` for each open pull request | Always, but off today (below) | Always, after its first deployment (section 4) |
 | Images | The images that `ci.yml` built for the pull request's head | The images of the latest commit on `main` | The images of the latest approved commit, or of a rolled back release (section 6) |
 | Who deploys | A workflow, on each push to the pull request | `deploy-staging` of `delivery.yml`, on each push to `main` | `deploy-production` of `delivery.yml`, after the maintainer's approval |
 | Switch | The repository variable `DEPLOY_PREVIEW` | `DEPLOY_STAGING` | `DEPLOY_PRODUCTION` |
@@ -1002,6 +1003,32 @@ Rules:
 2. Two environments never share a database server, a database role, a cache or a bucket (section 3).
 3. Every environment deploys the same way: images by digest, then the migrations, then the smoke tests (Humble and Farley, *Continuous Delivery*, chapter 5, "Deploy the same way to every environment").
 4. A preview holds no customer data and no copy of staging's data.
+
+### Staging is off today
+
+The template's staging is off since about 2026-12-02, to save its monthly cost (`docs/decisions.md`, section 2, 2026-12-10). Every staging deployment on Railway is removed, and the repository variable `DEPLOY_STAGING` is deleted. So `deploy-staging` is skipped, and a Delivery run on `main` ends green after `publish-api`, `publish-web` and `publish-platform`. The Railway project, its environment `staging` and its variables stay.
+
+To turn staging on again:
+
+1. In the Railway dashboard, open the environment `staging`. Use Redeploy on the latest deployment of `postgres` and `valkey`, and wait until both are online.
+2. Use Redeploy on the latest deployment of `api-web`, `api-worker`, `web` and `platform`. Why: `deploy-to-railway.sh` fails at once when a service's newest deployment is `REMOVED` and already has the image to deploy (section 2).
+3. Switch the staging deploy on:
+
+   ```bash
+   gh variable set DEPLOY_STAGING --body true
+   ```
+
+4. Rerun the latest Delivery run of `main`, or wait for the next push to `main`. `deploy.yml` migrates the database, deploys the three images and runs the smoke tests (section 2).
+
+   ```bash
+   gh run list --workflow Delivery --branch main --limit 1
+   ```
+
+   ```bash
+   gh run rerun <run id>
+   ```
+
+5. Check that the monitors and the heartbeat of `staging` in Better Stack show "Up" again (section 16).
 
 ## 19. Before the first release of a product
 
