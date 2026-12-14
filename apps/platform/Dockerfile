@@ -10,7 +10,7 @@
 
 # Debian, like the runtime image, so the native packages the build installs match the runtime's C library.
 # Its major version must agree with .nvmrc; the deps stage checks that.
-FROM node:22.23.4-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6 AS deps
+FROM node:22.24.0-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 AS deps
 # The Node major version from .nvmrc. CI passes it: --build-arg NODE_MAJOR="$(cat .nvmrc)".
 ARG NODE_MAJOR=22
 RUN test "$(node -p 'process.versions.node.split(".")[0]')" = "$NODE_MAJOR" \
